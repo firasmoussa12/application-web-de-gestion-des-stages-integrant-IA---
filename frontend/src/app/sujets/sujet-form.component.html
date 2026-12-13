@@ -1,0 +1,54 @@
+<div class="page page-narrow">
+  <div class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Fil d'Ariane"><a routerLink="/sujets">Sujets</a><app-icon name="chevron-right"></app-icon> {{ isEdition ? 'Modifier' : 'Ajouter' }}</nav>
+      <h1>{{ isEdition ? 'Modifier le sujet' : 'Ajouter un sujet de stage' }}</h1>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="introuvable">
+    <div class="card-body empty-state"><app-icon name="circle-help"></app-icon> Sujet introuvable. <p><a routerLink="/sujets">Retour à la liste</a></p></div>
+  </div>
+
+  <form class="card" (ngSubmit)="onSubmit()" novalidate *ngIf="!introuvable">
+    <div class="card-body form">
+      <div class="field" [class.invalid]="soumis && !titre.trim()">
+        <label for="titre">Titre <span class="req">*</span></label>
+        <input id="titre" type="text" name="titre" [(ngModel)]="titre" placeholder="Ex : Développement d'une application web de suivi" required maxlength="200" />
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" [(ngModel)]="description" rows="6" maxlength="5000"
+                  placeholder="Objectifs, contexte, technologies attendues…"></textarea>
+        <span class="field-hint">Une description précise (technologies, missions) améliore les recommandations de l'analyse IA. {{ description.length }}/5000</span>
+      </div>
+      <div class="field">
+        <label for="objectifs">Objectifs <span class="opt">(facultatif)</span></label>
+        <textarea id="objectifs" name="objectifs" [(ngModel)]="objectifs" rows="3" maxlength="5000"></textarea>
+      </div>
+      <div class="field">
+        <label for="competences">Compétences requises <span class="opt">(séparées par des virgules)</span></label>
+        <input id="competences" name="competences" [(ngModel)]="competences" placeholder="Angular, PHP, MySQL" />
+        <span class="field-hint">Utilisées pour comparer le profil du stagiaire (analyse du CV) aux attentes du sujet.</span>
+      </div>
+      <div class="field" *ngIf="isEdition">
+        <label for="recommandations">Recommandations pédagogiques <span class="opt">(facultatif)</span></label>
+        <textarea id="recommandations" name="recommandations" [(ngModel)]="recommandations" rows="3" maxlength="5000"></textarea>
+      </div>
+      <div class="field">
+        <label for="filiere">Filière concernée</label>
+        <select id="filiere" name="filiere" [(ngModel)]="filiereId">
+          <option [ngValue]="null">Toutes les filières</option>
+          <option *ngFor="let f of data.filieres()" [ngValue]="f.id">{{ f.nom }} — {{ f.niveau }}</option>
+        </select>
+      </div>
+      <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+    </div>
+    <div class="card-footer">
+      <a routerLink="/sujets" class="btn-secondary">Annuler</a>
+      <button type="submit" class="btn" [disabled]="enregistrement">
+        <app-icon [name]="enregistrement ? 'loader-circle spin' : 'check'"></app-icon> Enregistrer
+      </button>
+    </div>
+  </form>
+</div>

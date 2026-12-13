@@ -1,0 +1,8 @@
+# Dossier privé : CV, rapports et projets ne sont JAMAIS servis directement.
+# Le téléchargement passe par fichier.php (contrôle de session et de rôle).
+Require all denied
+Options -Indexes
+<FilesMatch ".*">
+  SetHandler none
+  ForceType application/octet-stream
+</FilesMatch>

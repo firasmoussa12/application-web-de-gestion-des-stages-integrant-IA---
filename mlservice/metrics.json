@@ -1,0 +1,30 @@
+{
+  "date_entrainement": "2026-12-13T08:14:07+00:00",
+  "architecture": "3 → Dense(8, ReLU) → Dense(2, ReLU) → Dense(1, Sigmoid)",
+  "parametres_entrainables": 53,
+  "optimiseur": "Adam (learning_rate=0.01)",
+  "perte": "MSE",
+  "metrique": "MAE",
+  "epochs": 50,
+  "dataset": {
+    "fichier": "dataset.csv",
+    "lignes": 1000,
+    "entrainement": 800,
+    "test": 200,
+    "synthetique": true
+  },
+  "test": {
+    "mse": 0.00232,
+    "mae": 0.0379,
+    "mae_points_pourcentage": 3.79,
+    "r2": 0.9675,
+    "mae_moyenne_ponderee": 0.04663
+  },
+  "derniere_epoch": {
+    "loss": 0.0022,
+    "mae": 0.03795,
+    "val_loss": 0.00242,
+    "val_mae": 0.04182
+  },
+  "avertissement": "Données synthétiques : résultats de démonstration uniquement. Les performances réelles exigent des évaluations validées par les encadreurs."
+}

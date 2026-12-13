@@ -1,0 +1,12 @@
+/* ============================================================
+   Point d'entrée du design system — Gestion des stages
+   L'ordre compte : jetons → base → mise en page → composants
+   → coquille → modules métier → adaptation responsive.
+   ============================================================ */
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/layout.css';
+@import './styles/components.css';
+@import './styles/shell.css';
+@import './styles/features.css';
+@import './styles/responsive.css';

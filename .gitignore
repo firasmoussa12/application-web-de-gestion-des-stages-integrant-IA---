@@ -1,0 +1,34 @@
+# Secrets locaux
+backend/config.local.php
+.env
+.env.*
+!.env.example
+
+# Fichiers personnels des utilisateurs
+backend/uploads/*
+!backend/uploads/.htaccess
+!backend/uploads/.gitkeep
+
+# Backend
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep
+backend/storage/logs/*
+!backend/storage/logs/.gitkeep
+backend/storage/cache/*
+
+# Angular
+node_modules/
+dist/
+.angular/
+
+# PHP
+vendor/
+
+# Python
+__pycache__/
+venv/
+.venv/
+*.pyc
+
+# Journaux
+*.log

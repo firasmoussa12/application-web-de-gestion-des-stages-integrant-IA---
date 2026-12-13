@@ -1,0 +1,72 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Inscriptions</h1>
+      <p class="page-sub">Validez les demandes, puis choisissez l'encadreur et le sujet de chaque nouveau stagiaire.</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-header">
+      <h2><app-icon name="hourglass"></app-icon> Demandes en attente <span class="count">{{ attente().length }}</span></h2>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Candidat</th><th>Filière</th><th>CV</th><th class="col-actions">Décision</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let s of attente()">
+            <td>
+              <div class="cell-user">
+                <span class="avatar">{{ initiales(s) }}</span>
+                <div><b>{{ s.prenom }} {{ s.nom }}</b><small>{{ s.email }}</small></div>
+              </div>
+            </td>
+            <td>{{ data.getFiliereNom(s.filiereId) }}</td>
+            <td>
+              <a *ngIf="data.cvUrl(s) as lien; else sansCv" [href]="lien" target="_blank" rel="noopener" class="file-link"><app-icon name="file-text"></app-icon> Consulter</a>
+              <ng-template #sansCv><span class="muted">Non fourni</span></ng-template>
+            </td>
+            <td class="col-actions">
+              <div class="table-actions">
+                <a class="btn-ghost btn-sm" [routerLink]="['/assistant-ia']" [queryParams]="{ stagiaire: s.id }" *ngIf="s.cv"><app-icon name="sparkles"></app-icon> Analyser</a>
+                <button type="button" class="btn-danger btn-sm" (click)="refuser(s.id)" [disabled]="enCours() === s.id">Refuser</button>
+                <button type="button" class="btn-success btn-sm" (click)="accepter(s.id)" [disabled]="enCours() === s.id"><app-icon name="check"></app-icon> Accepter</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="attente().length === 0">
+            <td colspan="4" class="empty-state"><app-icon name="inbox"></app-icon> Aucune demande en attente.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card mt">
+    <div class="card-header"><h2><app-icon name="history"></app-icon> Demandes traitées</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Stagiaire</th><th>Filière</th><th>Décision</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let s of traitees()">
+            <td>
+              <div class="cell-user">
+                <span class="avatar">{{ initiales(s) }}</span>
+                <div><b>{{ s.prenom }} {{ s.nom }}</b><small>{{ s.email }}</small></div>
+              </div>
+            </td>
+            <td>{{ data.getFiliereNom(s.filiereId) }}</td>
+            <td><span class="badge" [ngClass]="'statut-' + s.statut">{{ libelleStatut(s.statut) }}</span></td>
+            <td class="col-actions">
+              <div class="table-actions">
+                <a *ngIf="s.statut === 'accepte'" class="btn-ghost btn-sm" [routerLink]="['/stagiaires', s.id, 'encadreurs']">Encadrement</a>
+                <button *ngIf="s.statut === 'refuse'" type="button" class="btn-ghost btn-sm" (click)="accepter(s.id)" [disabled]="enCours() === s.id">Accepter finalement</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="traitees().length === 0"><td colspan="4" class="empty-state">Aucune demande traitée.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

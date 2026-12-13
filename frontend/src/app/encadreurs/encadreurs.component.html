@@ -1,0 +1,95 @@
+<div class="page page-wide">
+  <div class="page-header">
+    <div>
+      <h1>Encadreurs</h1>
+      <p class="page-sub">{{ data.encadreurs().length }} compte(s) · {{ compte('actif') }} actif(s) · {{ compte('en_attente_activation') }} en attente d'activation</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn-secondary" routerLink="/affectations"><app-icon name="network"></app-icon> Affectations</a>
+      <a class="btn" routerLink="/encadreurs/ajouter"><app-icon name="user-plus"></app-icon> Créer un compte encadreur</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="segmented" role="tablist" aria-label="Filtrer par état du compte">
+        <button type="button" role="tab" [class.active]="filtre() === 'tous'" (click)="filtre.set('tous')">Tous <span class="count">{{ data.encadreurs().length }}</span></button>
+        <button type="button" role="tab" [class.active]="filtre() === 'actif'" (click)="filtre.set('actif')">Actifs <span class="count">{{ compte('actif') }}</span></button>
+        <button type="button" role="tab" [class.active]="filtre() === 'en_attente_activation'" (click)="filtre.set('en_attente_activation')">À activer <span class="count">{{ compte('en_attente_activation') }}</span></button>
+        <button type="button" role="tab" [class.active]="filtre() === 'desactive'" (click)="filtre.set('desactive')">Désactivés <span class="count">{{ compte('desactive') }}</span></button>
+      </div>
+      <div class="search">
+        <app-icon name="search"></app-icon>
+        <input type="search" placeholder="Nom, fonction, email…" aria-label="Rechercher un encadreur" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Encadreur</th><th>Compte</th><th>Charge</th><th>Stagiaires suivis</th><th>Permissions</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let e of liste()">
+            <td>
+              <div class="cell-user">
+                <span class="avatar">{{ (e.prenom[0] || '') + (e.nom[0] || '') }}</span>
+                <div><b>{{ e.prenom }} {{ e.nom }}</b><small>{{ e.fonction }}<ng-container *ngIf="e.specialite"> · {{ e.specialite }}</ng-container></small><small>{{ e.email || 'Email manquant' }}</small></div>
+              </div>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="e.etatCompte === 'actif' ? 'badge-success' : e.etatCompte === 'desactive' ? 'badge-danger' : 'badge-warning'">
+                {{ e.etatCompte === 'actif' ? 'Actif' : e.etatCompte === 'desactive' ? 'Désactivé' : 'En attente d\'activation' }}</span>
+              <div class="small muted" *ngIf="e.derniereConnexion">Connecté {{ relatif(e.derniereConnexion) }}</div>
+            </td>
+            <td class="charge-cell">
+              <div class="charge"><span [style.width.%]="charge(e)" [attr.data-niveau]="charge(e) >= 100 ? 'plein' : charge(e) >= 75 ? 'haut' : 'ok'"></span></div>
+              <small>{{ e.nbStagiaires }} / {{ e.capaciteMax }}</small>
+            </td>
+            <td>
+              <div class="chips" *ngIf="noms(e).length; else aucun">
+                <a class="chip" *ngFor="let n of noms(e); let i = index" [routerLink]="['/stagiaires', e.stagiaireIds[i], 'encadreurs']">{{ n }}</a>
+              </div>
+              <ng-template #aucun><span class="muted small">Aucun</span></ng-template>
+            </td>
+            <td class="small">
+              <div><app-icon [name]="e.permissions?.voirAnalyses ? 'check ok' : 'x text-danger'"></app-icon> Analyses IA</div>
+              <div><app-icon [name]="e.permissions?.proposerSujets ? 'check ok' : 'x text-danger'"></app-icon> Proposer des sujets</div>
+            </td>
+            <td class="col-actions">
+              <div class="table-actions">
+                <button type="button" class="btn-icon" (click)="genererLien(e)" [title]="e.compteActive ? 'Lien de réinitialisation du mot de passe' : 'Lien d\'activation'" aria-label="Générer un lien"><app-icon name="link"></app-icon></button>
+                <button type="button" class="btn-icon" *ngIf="e.compteActive" (click)="basculer(e)" [title]="e.etatCompte === 'actif' ? 'Désactiver' : 'Réactiver'" [attr.aria-label]="e.etatCompte === 'actif' ? 'Désactiver' : 'Réactiver'">
+                  <app-icon [name]="e.etatCompte === 'actif' ? 'toggle-right ok' : 'toggle-left'"></app-icon></button>
+                <button type="button" class="btn-icon" (click)="ouvrirPermissions(e)" title="Permissions" aria-label="Permissions"><app-icon name="sliders-horizontal"></app-icon></button>
+                <a class="btn-icon" [routerLink]="['/encadreurs/modifier', e.id]" title="Modifier" aria-label="Modifier"><app-icon name="pencil"></app-icon></a>
+                <button type="button" class="btn-icon danger" (click)="supprimer(e)" title="Supprimer" aria-label="Supprimer"><app-icon name="trash-2"></app-icon></button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="liste().length === 0">
+            <td colspan="6" class="empty-state"><app-icon name="id-card"></app-icon> Aucun encadreur{{ recherche() ? ' ne correspond à la recherche' : '' }}.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <app-modal *ngIf="lien() as l" [titre]="l.activation.type === 'activation' ? 'Lien d\'activation du compte' : 'Lien de réinitialisation'" [sousTitre]="l.encadreur.prenom + ' ' + l.encadreur.nom" (fermer)="lien.set(null)">
+    <p class="small">Transmettez ce lien à l'encadreur : il choisira lui-même son mot de passe {{ l.activation.type === 'activation' ? 'initial et sa question de sécurité' : '' }}. Il est à usage unique et expire dans {{ l.activation.expireDans }}.</p>
+    <div class="copy-box"><input readonly [value]="l.activation.lien" aria-label="Lien" (focus)="$any($event.target).select()"><button type="button" class="btn btn-sm" (click)="copier(l.activation.lien)"><app-icon name="clipboard"></app-icon> Copier</button></div>
+    <p class="alert alert-success mt-sm" *ngIf="l.activation.emailEnvoye"><app-icon name="mail-check"></app-icon> Le lien a aussi été envoyé par email.</p>
+    <ng-container pied><button type="button" class="btn" (click)="lien.set(null)">Terminé</button></ng-container>
+  </app-modal>
+
+  <app-modal *ngIf="perms() as e" titre="Permissions" [sousTitre]="e.prenom + ' ' + e.nom" (fermer)="perms.set(null)">
+    <div class="form">
+      <label class="switch-row"><input type="checkbox" [(ngModel)]="p.voirAnalyses" name="analyses"><span><b>Consulter les analyses de CV (Gemini)</b><small class="muted">Compétences extraites et adéquation au sujet de ses stagiaires.</small></span></label>
+      <label class="switch-row"><input type="checkbox" [(ngModel)]="p.proposerSujets" name="sujets"><span><b>Proposer des sujets</b><small class="muted">Les propositions restent soumises à votre validation.</small></span></label>
+      <div class="field"><label for="cap">Capacité maximale (stagiaires suivis simultanément)</label><input id="cap" type="number" min="1" max="50" [(ngModel)]="p.capaciteMax" name="cap"></div>
+    </div>
+    <ng-container pied>
+      <button type="button" class="btn-secondary" (click)="perms.set(null)">Annuler</button>
+      <button type="button" class="btn" (click)="enregistrerPermissions(e)" [disabled]="occupe()">Enregistrer</button>
+    </ng-container>
+  </app-modal>
+</div>

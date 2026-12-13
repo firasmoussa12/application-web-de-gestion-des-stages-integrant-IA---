@@ -1,0 +1,4 @@
+# Microservice Deep Learning — Python 3.10 à 3.12 recommandé (Windows : 3.11)
+tensorflow>=2.16
+flask>=3.0
+numpy>=1.26

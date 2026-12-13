@@ -1,0 +1,193 @@
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<!-- ===================== Espace connecté ===================== -->
+<div class="app-shell" [class.collapsed]="reduite()" *ngIf="espaceConnecte(); else publique">
+  <aside class="sidebar" [class.open]="menuOuvert()" aria-label="Menu principal">
+    <div class="side-head">
+      <a class="side-brand" [routerLink]="espace()" [attr.aria-label]="'Gestion des stages — ' + titreEspace()">
+        <app-logo [sousTitre]="titreEspace()"></app-logo>
+      </a>
+      <button type="button" class="btn-icon side-close" (click)="menuOuvert.set(false)" aria-label="Fermer le menu">
+        <app-icon name="x"></app-icon>
+      </button>
+    </div>
+
+    <button type="button" class="side-search" (click)="recherche.set(true)" [attr.data-tip]="reduite() ? 'Rechercher' : null">
+      <app-icon name="search"></app-icon>
+      <span>Rechercher…</span>
+      <span class="side-kbd"><kbd>{{ mac ? '⌘' : 'Ctrl' }}</kbd><kbd>K</kbd></span>
+    </button>
+
+    <nav class="side-nav" aria-label="Navigation">
+      <div class="side-group" *ngFor="let g of menu()">
+        <p class="side-title">{{ g.titre }}</p>
+        <a *ngFor="let l of g.liens" class="side-link" [routerLink]="l.to" routerLinkActive="active"
+           #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null"
+           [attr.data-tip]="reduite() ? l.label : null">
+          <app-icon [name]="l.icon"></app-icon>
+          <span class="side-label">{{ l.label }}</span>
+          <b class="side-badge" *ngIf="badge(l) > 0" [attr.aria-label]="badge(l) + ' en attente'">{{ badge(l) }}</b>
+        </a>
+      </div>
+    </nav>
+
+    <div class="side-foot">
+      <a class="side-user" routerLink="/mon-compte" [attr.data-tip]="reduite() ? auth.currentUser() : null">
+        <span class="avatar avatar-sm" [attr.data-role]="auth.role()">{{ initiales() }}</span>
+        <span class="side-user-txt">
+          <b>{{ auth.currentUser() }}</b>
+          <small>{{ auth.libelleRole() }}</small>
+        </span>
+      </a>
+      <button type="button" class="btn-icon side-logout" (click)="deconnexion()" aria-label="Se déconnecter" title="Se déconnecter">
+        <app-icon name="log-out"></app-icon>
+      </button>
+    </div>
+
+    <button type="button" class="side-toggle" (click)="basculerReduite()"
+            [attr.aria-label]="reduite() ? 'Déplier la barre latérale' : 'Réduire la barre latérale'"
+            [attr.aria-expanded]="!reduite()">
+      <app-icon [name]="reduite() ? 'chevron-right' : 'chevron-left'"></app-icon>
+    </button>
+  </aside>
+  <div class="overlay" *ngIf="menuOuvert()" (click)="menuOuvert.set(false)" aria-hidden="true"></div>
+
+  <div class="main-area">
+    <header class="topbar">
+      <button type="button" class="btn-icon burger" (click)="menuOuvert.set(!menuOuvert())"
+              aria-label="Ouvrir le menu" [attr.aria-expanded]="menuOuvert()">
+        <app-icon name="menu"></app-icon>
+      </button>
+
+      <div class="topbar-heading">
+        <nav class="crumbs" aria-label="Fil d'Ariane">
+          <ol>
+            <li *ngFor="let m of filAriane(); let dernier = last">
+              <a *ngIf="m.lien && !dernier; else courant" [routerLink]="m.lien">{{ m.label }}</a>
+              <ng-template #courant><span [attr.aria-current]="dernier ? 'page' : null">{{ m.label }}</span></ng-template>
+              <app-icon *ngIf="!dernier" name="chevron-right"></app-icon>
+            </li>
+          </ol>
+        </nav>
+        <p class="topbar-title">{{ titrePage() }}</p>
+      </div>
+
+      <button type="button" class="topbar-search" (click)="recherche.set(true)" aria-label="Rechercher (Ctrl + K)">
+        <app-icon name="search"></app-icon>
+        <span>Rechercher…</span>
+        <span class="side-kbd"><kbd>{{ mac ? '⌘' : 'Ctrl' }}</kbd><kbd>K</kbd></span>
+      </button>
+
+      <div class="topbar-tools">
+        <button type="button" class="btn-icon search-mobile" (click)="recherche.set(true)" aria-label="Rechercher">
+          <app-icon name="search"></app-icon>
+        </button>
+        <app-notifications-menu></app-notifications-menu>
+        <button type="button" class="btn-icon theme-btn" (click)="theme.basculer()"
+                [attr.aria-label]="theme.sombre() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+                [title]="theme.sombre() ? 'Mode clair' : 'Mode sombre'">
+          <app-icon [name]="theme.sombre() ? 'sun' : 'moon'"></app-icon>
+        </button>
+
+        <div class="dropdown profile-menu">
+          <button type="button" class="user-chip" (click)="profilOuvert.set(!profilOuvert())"
+                  aria-haspopup="menu" [attr.aria-expanded]="profilOuvert()" aria-label="Menu du profil">
+            <span class="avatar avatar-sm" [attr.data-role]="auth.role()">{{ initiales() }}</span>
+            <span class="user-name">{{ auth.currentUser() }}</span>
+            <app-icon name="chevron-down" class="chev"></app-icon>
+          </button>
+          <div class="dropdown-menu profile-dropdown" *ngIf="profilOuvert()" role="menu">
+            <div class="dropdown-head">
+              <span class="avatar" [attr.data-role]="auth.role()">{{ initiales() }}</span>
+              <div><b>{{ auth.currentUser() }}</b><small>{{ auth.libelleRole() }}</small></div>
+            </div>
+            <div class="dropdown-sep"></div>
+            <a class="dropdown-item" routerLink="/mon-compte" role="menuitem"><app-icon name="circle-user"></app-icon>Mon profil</a>
+            <a class="dropdown-item" routerLink="/mon-compte" role="menuitem"><app-icon name="settings"></app-icon>Paramètres du compte</a>
+            <a class="dropdown-item" [routerLink]="espace()" role="menuitem"><app-icon name="layout-dashboard"></app-icon>Tableau de bord</a>
+            <div class="dropdown-sep"></div>
+            <p class="dropdown-label">Apparence</p>
+            <div class="theme-switch" role="group" aria-label="Thème">
+              <button type="button" [class.active]="theme.preference() === 'light'" (click)="theme.definir('light')"><app-icon name="sun"></app-icon>Clair</button>
+              <button type="button" [class.active]="theme.preference() === 'dark'" (click)="theme.definir('dark')"><app-icon name="moon"></app-icon>Sombre</button>
+              <button type="button" [class.active]="theme.preference() === 'system'" (click)="theme.definir('system')"><app-icon name="laptop"></app-icon>Auto</button>
+            </div>
+            <div class="dropdown-sep"></div>
+            <button type="button" class="dropdown-item danger" role="menuitem" (click)="deconnexion()"><app-icon name="log-out"></app-icon>Se déconnecter</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="server-banner" *ngIf="data.erreurChargement()" role="alert">
+      <app-icon name="triangle-alert"></app-icon> {{ data.erreurChargement() }}
+    </div>
+
+    <main id="contenu"><router-outlet></router-outlet></main>
+  </div>
+
+  <app-command-palette *ngIf="recherche()" (fermer)="recherche.set(false)" (deconnexion)="deconnexion()"></app-command-palette>
+</div>
+
+<!-- ===================== Pages publiques ===================== -->
+<ng-template #publique>
+  <!-- Connexion, inscription… : plein écran -->
+  <div class="auth-page" *ngIf="pageAuth(); else vitrine">
+    <div class="server-banner" *ngIf="data.erreurChargement()" role="alert">
+      <app-icon name="triangle-alert"></app-icon> {{ data.erreurChargement() }}
+    </div>
+    <main id="contenu" class="auth-main"><router-outlet></router-outlet></main>
+    <button type="button" class="btn-icon auth-theme" (click)="theme.basculer()"
+            [attr.aria-label]="theme.sombre() ? 'Passer en mode clair' : 'Passer en mode sombre'">
+      <app-icon [name]="theme.sombre() ? 'sun' : 'moon'"></app-icon>
+    </button>
+  </div>
+
+  <ng-template #vitrine>
+    <div class="public-shell">
+      <header class="public-header">
+        <div class="public-inner">
+          <a class="brand" routerLink="/" aria-label="Accueil — Gestion des stages"><app-logo></app-logo></a>
+          <nav class="public-nav" aria-label="Navigation publique">
+            <a routerLink="/" fragment="fonctionnalites">Fonctionnalités</a>
+            <a routerLink="/" fragment="ia">Analyse IA</a>
+            <a routerLink="/" fragment="securite">Sécurité</a>
+          </nav>
+          <div class="public-tools">
+            <button type="button" class="btn-icon" (click)="theme.basculer()"
+                    [attr.aria-label]="theme.sombre() ? 'Passer en mode clair' : 'Passer en mode sombre'">
+              <app-icon [name]="theme.sombre() ? 'sun' : 'moon'"></app-icon>
+            </button>
+            <ng-container *ngIf="!auth.isLoggedIn(); else dejaConnecte">
+              <a class="btn-ghost hide-sm" routerLink="/inscription">Inscription</a>
+              <a class="btn" routerLink="/login">Connexion</a>
+            </ng-container>
+            <ng-template #dejaConnecte>
+              <a class="btn" [routerLink]="espace()"><app-icon name="layout-dashboard"></app-icon> Mon espace</a>
+            </ng-template>
+          </div>
+        </div>
+      </header>
+
+      <div class="server-banner" *ngIf="data.erreurChargement()" role="alert">
+        <app-icon name="triangle-alert"></app-icon> {{ data.erreurChargement() }}
+      </div>
+
+      <main id="contenu" class="public-main"><router-outlet></router-outlet></main>
+
+      <footer class="public-footer">
+        <div class="public-inner">
+          <app-logo></app-logo>
+          <nav aria-label="Liens du pied de page">
+            <a routerLink="/login">Connexion</a>
+            <a routerLink="/inscription">Demande d'inscription</a>
+            <a routerLink="/mot-de-passe-oublie">Mot de passe oublié</a>
+          </nav>
+          <span>© {{ annee }} Gestion des stagiaires</span>
+        </div>
+      </footer>
+    </div>
+  </ng-template>
+</ng-template>
+
+<app-ui-host></app-ui-host>

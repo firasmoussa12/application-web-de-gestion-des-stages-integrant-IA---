@@ -1,0 +1,137 @@
+<div class="page">
+  <ng-container *ngIf="stagiaire() as s; else introuvable">
+    <div class="page-header">
+      <div>
+        <nav class="breadcrumb" aria-label="Fil d'Ariane"><a routerLink="/stagiaires">Stagiaires</a><app-icon name="chevron-right"></app-icon> Encadrement</nav>
+        <h1>{{ s.prenom }} {{ s.nom }}</h1>
+        <p class="page-sub">{{ data.getFiliereNom(s.filiereId) }} · {{ s.email }}</p>
+      </div>
+      <div class="page-actions">
+        <span class="badge" [ngClass]="'statut-' + s.statut">{{ libelleStatut(s.statut) }}</span>
+        <a *ngIf="data.cvUrl(s) as lien" class="btn-secondary" [href]="lien" target="_blank" rel="noopener"><app-icon name="file-text"></app-icon> CV</a>
+        <a class="btn-secondary" [routerLink]="['/stagiaires/modifier', s.id]"><app-icon name="pencil"></app-icon> Modifier</a>
+      </div>
+    </div>
+
+    <p class="alert alert-warn mb" *ngIf="s.statut !== 'accepte'">
+      <app-icon name="info"></app-icon>
+      <span>Ce stagiaire n'est pas accepté : l'attribution d'un sujet ou d'un encadreur se fait après <a routerLink="/inscriptions">validation de sa demande</a>.</span>
+    </p>
+
+    <div class="grid-2">
+      <!-- Encadreurs -->
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="id-card"></app-icon> Encadreur(s)</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <tbody>
+              <tr *ngFor="let e of encadreurs()">
+                <td>
+                  <div class="cell-user">
+                    <span class="avatar">{{ (e.prenom[0] || '') + (e.nom[0] || '') }}</span>
+                    <div><b>{{ e.prenom }} {{ e.nom }}</b><small>{{ e.fonction }}</small></div>
+                  </div>
+                </td>
+                <td class="col-actions">
+                  <button type="button" class="btn-danger btn-sm" (click)="retirer(e.id)">Retirer</button>
+                </td>
+              </tr>
+              <tr *ngIf="encadreurs().length === 0">
+                <td colspan="2" class="empty-state"><app-icon name="id-card"></app-icon> Aucun encadreur assigné.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer" *ngIf="s.statut === 'accepte'">
+          <ng-container *ngIf="encadreursDisponibles().length > 0; else aucunEncadreur">
+            <select name="encadreur" [(ngModel)]="encadreurASassigner" aria-label="Encadreur disponible" class="grow">
+              <option [ngValue]="null" disabled>Choisir un encadreur disponible</option>
+              <option *ngFor="let e of encadreursDisponibles()" [ngValue]="e.id">{{ e.prenom }} {{ e.nom }} — {{ e.fonction }} ({{ e.nbStagiaires }}/{{ e.capaciteMax }})</option>
+            </select>
+            <button type="button" class="btn" (click)="assigner()" [disabled]="encadreurASassigner === null || occupe()">Assigner</button>
+          </ng-container>
+          <ng-template #aucunEncadreur>
+            <span class="field-hint mr-auto">Aucun encadreur disponible.</span>
+            <a routerLink="/encadreurs/ajouter" class="btn-secondary btn-sm"><app-icon name="plus"></app-icon> Nouvel encadreur</a>
+          </ng-template>
+        </div>
+      </section>
+
+      <!-- Sujet -->
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="book-open"></app-icon> Sujet de stage</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <tbody>
+              <tr *ngFor="let sj of sujets()">
+                <td><b>{{ sj.titre }}</b><div class="small muted cell-clip">{{ sj.description }}</div></td>
+                <td class="col-actions"><button type="button" class="btn-danger btn-sm" (click)="retirerSujet(sj.id)">Retirer</button></td>
+              </tr>
+              <tr *ngIf="sujets().length === 0">
+                <td colspan="2" class="empty-state"><app-icon name="book"></app-icon> Aucun sujet attribué.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer" *ngIf="s.statut === 'accepte'">
+          <ng-container *ngIf="sujetsDisponibles().length > 0; else aucunSujet">
+            <select name="sujet" [(ngModel)]="sujetASassigner" aria-label="Sujet disponible" class="grow">
+              <option [ngValue]="null" disabled>Choisir un sujet disponible</option>
+              <option *ngFor="let sj of sujetsDisponibles()" [ngValue]="sj.id">{{ sj.titre }}</option>
+            </select>
+            <button type="button" class="btn" (click)="assignerSujet()" [disabled]="sujetASassigner === null || occupe()">Attribuer</button>
+          </ng-container>
+          <ng-template #aucunSujet>
+            <span class="field-hint mr-auto">Aucun sujet disponible pour cette filière.</span>
+            <a routerLink="/sujets/ajouter" class="btn-secondary btn-sm"><app-icon name="plus"></app-icon> Nouveau sujet</a>
+          </ng-template>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2 mt">
+      <!-- Informations du stage -->
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="calendar-range"></app-icon> Stage</h2>
+          <span class="badge badge-info no-dot" *ngIf="s.progression as p">{{ p.aucuneTache ? 'Aucune tâche' : p.pourcentage + ' % d\'avancement' }}</span></div>
+        <div class="card-body form">
+          <div class="form-grid">
+            <div class="field"><label for="debut">Date de début</label><input id="debut" type="date" name="debut" [(ngModel)]="stage.dateDebutStage"></div>
+            <div class="field"><label for="fin">Date de fin</label><input id="fin" type="date" name="fin" [(ngModel)]="stage.dateFinStage"></div>
+            <div class="field span-2"><label for="statutStage">Statut du stage</label>
+              <select id="statutStage" name="statutStage" [(ngModel)]="stage.statutStage"><option *ngFor="let o of statutsStage" [value]="o.cle">{{ o.libelle }}</option></select></div>
+          </div>
+        </div>
+        <div class="card-footer"><button type="button" class="btn" (click)="enregistrerStage()" [disabled]="occupe()"><app-icon name="check"></app-icon> Enregistrer</button></div>
+      </section>
+
+      <!-- Historique des affectations -->
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="history"></app-icon> Historique des affectations</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <tbody>
+              <tr *ngFor="let a of historique()">
+                <td><b>{{ a.encadreurNom }}</b><div class="small muted">{{ dateCourte(a.dateDebut) }} → {{ a.dateFin ? dateCourte(a.dateFin) : 'aujourd\'hui' }}<ng-container *ngIf="a.motifFin"> · {{ a.motifFin }}</ng-container></div></td>
+                <td class="col-actions"><span class="badge" [ngClass]="a.active ? 'badge-success' : ''">{{ a.active ? 'Active' : 'Terminée' }}</span></td>
+              </tr>
+              <tr *ngIf="!historique().length"><td colspan="2" class="empty-state"><app-icon name="clock"></app-icon> Aucune affectation.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Recommandations IA (attribution en un clic) -->
+    <app-recommandations [stagiaireId]="s.id" [peutAssigner]="true"></app-recommandations>
+  </ng-container>
+
+  <ng-template #introuvable>
+    <div class="card">
+      <div class="card-body empty-state">
+        <app-icon name="user-x"></app-icon> Ce stagiaire est introuvable.
+        <p><a routerLink="/stagiaires">Retour à la liste des stagiaires</a></p>
+      </div>
+    </div>
+  </ng-template>
+</div>

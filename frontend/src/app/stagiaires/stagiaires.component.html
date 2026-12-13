@@ -1,0 +1,89 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Stagiaires</h1>
+      <p class="page-sub">{{ data.stagiaires().length }} stagiaire(s) au total · {{ nb('accepte') }} accepté(s) · {{ nb('en_attente') }} en attente</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn-secondary" (click)="exporter()" [disabled]="data.stagiaires().length === 0">
+        <app-icon name="download"></app-icon> Exporter
+      </button>
+      <a class="btn" routerLink="/stagiaires/ajouter"><app-icon name="plus"></app-icon> Ajouter un stagiaire</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="segmented" role="tablist" aria-label="Filtrer par statut">
+        <button type="button" role="tab" *ngFor="let f of filtresDispo" [class.active]="filtre() === f.cle"
+                [attr.aria-selected]="filtre() === f.cle" (click)="filtre.set(f.cle)">
+          {{ f.libelle }} <span class="count">{{ f.cle === 'tous' ? data.stagiaires().length : nb(f.cle) }}</span>
+        </button>
+      </div>
+      <div class="search">
+        <app-icon name="search"></app-icon>
+        <input type="search" placeholder="Rechercher un nom, un email, une filière…" aria-label="Rechercher un stagiaire"
+               [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Stagiaire</th>
+            <th>Filière</th>
+            <th>Statut</th>
+            <th>Encadrement</th>
+            <th>CV</th>
+            <th class="col-actions"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of stagiairesFiltres(); trackBy: suivi">
+            <td>
+              <div class="cell-user">
+                <span class="avatar">{{ initiales(s) }}</span>
+                <div><b>{{ s.prenom }} {{ s.nom }}</b><small>{{ s.email }}</small></div>
+              </div>
+            </td>
+            <td>{{ data.getFiliereNom(s.filiereId) }}</td>
+            <td><span class="badge" [ngClass]="'statut-' + s.statut">{{ libelleStatut(s.statut) }}</span></td>
+            <td>
+              <a *ngIf="s.statut === 'accepte'; else tiret" [routerLink]="['/stagiaires', s.id, 'encadreurs']" class="file-link"
+                 title="Gérer l'encadrement">
+                <app-icon name="id-card"></app-icon>{{ data.getEncadreursByStagiaire(s.id).length }}
+                <app-icon name="book-open"></app-icon>{{ data.getSujetsByStagiaire(s.id).length }}
+              </a>
+            </td>
+            <td>
+              <a *ngIf="data.cvUrl(s) as lien; else tiret" [href]="lien" target="_blank" rel="noopener" class="file-link">
+                <app-icon name="file-text"></app-icon> Voir
+              </a>
+            </td>
+            <td class="col-actions">
+              <div class="table-actions">
+                <ng-container *ngIf="s.statut === 'en_attente'">
+                  <button type="button" class="btn-success btn-sm" (click)="accepter(s.id)"><app-icon name="check"></app-icon> Accepter</button>
+                  <button type="button" class="btn-danger btn-sm" (click)="refuser(s.id)">Refuser</button>
+                </ng-container>
+                <a *ngIf="s.statut !== 'refuse'" class="btn-icon" [routerLink]="['/assistant-ia']" [queryParams]="{ stagiaire: s.id }"
+                   title="Analyse IA" aria-label="Analyse IA"><app-icon name="sparkles"></app-icon></a>
+                <a class="btn-icon" [routerLink]="['/stagiaires/modifier', s.id]" title="Modifier" aria-label="Modifier"><app-icon name="pencil"></app-icon></a>
+                <button type="button" class="btn-icon danger" (click)="supprimer(s.id)" title="Supprimer" aria-label="Supprimer"><app-icon name="trash-2"></app-icon></button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="stagiairesFiltres().length === 0">
+            <td colspan="6" class="empty-state">
+              <app-icon name="users"></app-icon>
+              {{ recherche() ? 'Aucun stagiaire ne correspond à votre recherche.' : 'Aucun stagiaire dans cette liste.' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<ng-template #tiret><span class="muted">—</span></ng-template>

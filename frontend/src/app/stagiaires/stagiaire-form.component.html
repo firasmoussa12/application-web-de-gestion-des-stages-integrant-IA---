@@ -1,0 +1,75 @@
+<div class="page page-narrow">
+  <div class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Fil d'Ariane"><a routerLink="/stagiaires">Stagiaires</a><app-icon name="chevron-right"></app-icon>
+        {{ isEdition ? 'Modifier' : 'Ajouter' }}</nav>
+      <h1>{{ isEdition ? prenom + ' ' + nom : 'Ajouter un stagiaire' }}</h1>
+      <p class="page-sub" *ngIf="!isEdition">Un stagiaire ajouté par l'administrateur est directement accepté.</p>
+    </div>
+    <span *ngIf="isEdition" class="badge" [ngClass]="'statut-' + statutExistant">{{ libelleStatut(statutExistant) }}</span>
+  </div>
+
+  <div class="card" *ngIf="introuvable">
+    <div class="card-body empty-state">
+      <app-icon name="user-x"></app-icon>
+      Ce stagiaire est introuvable (il a peut-être été supprimé).
+      <p><a routerLink="/stagiaires">Retour à la liste</a></p>
+    </div>
+  </div>
+
+  <form class="card" (ngSubmit)="onSubmit()" novalidate *ngIf="pret && !introuvable">
+    <div class="card-body form">
+      <p class="form-section-title">Identité</p>
+      <div class="form-grid">
+        <div class="field" [class.invalid]="soumis && !prenom.trim()">
+          <label for="prenom">Prénom <span class="req">*</span></label>
+          <input id="prenom" type="text" name="prenom" [(ngModel)]="prenom" required maxlength="100" autocomplete="off" />
+        </div>
+        <div class="field" [class.invalid]="soumis && !nom.trim()">
+          <label for="nom">Nom <span class="req">*</span></label>
+          <input id="nom" type="text" name="nom" [(ngModel)]="nom" required maxlength="100" autocomplete="off" />
+        </div>
+        <div class="field span-2" [class.invalid]="soumis && filiereId === null">
+          <label for="filiere">Filière <span class="req">*</span></label>
+          <select id="filiere" name="filiere" [(ngModel)]="filiereId" required>
+            <option [ngValue]="null" disabled>Choisir une filière</option>
+            <option *ngFor="let f of data.filieres()" [ngValue]="f.id">{{ f.nom }} — {{ f.niveau }}</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="form-section-title">Accès à la plateforme</p>
+      <div class="form-grid">
+        <div class="field" [class.invalid]="soumis && !emailOk">
+          <label for="email">Email <span class="req">*</span></label>
+          <input id="email" type="email" name="email" [(ngModel)]="email" required maxlength="100" autocomplete="off" />
+          <span class="field-hint">Identifiant de connexion du stagiaire.</span>
+        </div>
+        <div class="field" [class.invalid]="soumis && !!erreurPwd">
+          <label for="password">{{ isEdition ? 'Nouveau mot de passe' : 'Mot de passe' }} <span class="req" *ngIf="!isEdition">*</span></label>
+          <input id="password" type="password" name="password" autocomplete="new-password" [(ngModel)]="password" maxlength="128" />
+          <span class="field-hint">{{ isEdition ? 'Laisser vide pour ne pas le changer.' : '8 caractères min., une lettre et un chiffre.' }}</span>
+        </div>
+      </div>
+
+      <p class="form-section-title">CV</p>
+      <div class="field">
+        <app-file-drop accept=".pdf,.docx,.doc" [maxMo]="5"
+                       [libelle]="cvActuel ? 'Remplacer le CV actuel' : 'Déposer un CV'" (fichierChange)="cvFile = $event"></app-file-drop>
+        <span class="field-hint" *ngIf="isEdition && cvActuel">
+          <app-icon name="circle-check" class="ok"></app-icon> Un CV est déjà déposé. <a [href]="data.fichierUrl(id!, 'cv')" target="_blank" rel="noopener">Le consulter</a>
+        </span>
+      </div>
+
+      <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+    </div>
+
+    <div class="card-footer">
+      <a routerLink="/stagiaires" class="btn-secondary">Annuler</a>
+      <button type="submit" class="btn" [disabled]="enregistrement">
+        <app-icon [name]="enregistrement ? 'loader-circle spin' : 'check'"></app-icon>
+        {{ enregistrement ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
+</div>

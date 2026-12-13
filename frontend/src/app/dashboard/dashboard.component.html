@@ -1,0 +1,205 @@
+<div class="page page-wide">
+  <ng-container *ngIf="d() as d; else chargement">
+    <!-- Accueil + progression -->
+    <section class="hero">
+      <div>
+        <p class="hero-kicker"><app-icon name="sparkles"></app-icon> {{ salutation }} {{ d.stagiaire.prenom }}, voici où en est votre stage</p>
+        <h1>{{ d.sujets.length ? d.sujets[0].titre : 'Votre stage' }}</h1>
+        <p class="hero-sub">
+          <ng-container *ngIf="d.stagiaire.dateDebutStage">Du {{ dateCourte(d.stagiaire.dateDebutStage) }} au {{ dateCourte(d.stagiaire.dateFinStage) }}</ng-container>
+          <ng-container *ngIf="joursRestantsStage() as j"><ng-container *ngIf="j > 0"> · {{ j }} jour(s) restant(s)</ng-container></ng-container>
+          <ng-container *ngIf="!d.stagiaire.dateDebutStage">{{ d.stagiaire.filiereNom }} · {{ d.stagiaire.niveau }}</ng-container>
+        </p>
+        <div class="hero-actions">
+          <a class="btn-light" routerLink="/stagiaire/taches"><app-icon name="kanban"></app-icon> Mes tâches</a>
+          <a class="btn-secondary btn-on-dark" routerLink="/stagiaire/messages"><app-icon name="message-circle-more"></app-icon> Messagerie
+            <b class="side-badge" *ngIf="notifs.messagesNonLus()">{{ notifs.messagesNonLus() }}</b></a>
+          <span class="badge" [ngClass]="statutsStage[d.stagiaire.statutStage || 'non_demarre'].badge">Stage {{ statutsStage[d.stagiaire.statutStage || 'non_demarre'].libelle | lowercase }}</span>
+        </div>
+      </div>
+      <div class="hero-ring">
+        <app-progress-ring [valeur]="d.progression.pourcentage" [vide]="d.progression.aucuneTache" [taille]="118" libelle="Avancement du stage"></app-progress-ring>
+        <small>{{ d.progression.aucuneTache ? 'Aucune tâche pour le moment' : d.progression.terminees + ' / ' + d.progression.total + ' tâches validées' }}</small>
+      </div>
+    </section>
+
+    <a class="next-action" *ngIf="prochaineAction() as a" [class.warn]="a.alerte" [routerLink]="a.lien" [fragment]="a.fragment">
+      <app-icon [name]="a.icone"></app-icon>
+      <div><b>{{ a.titre }}</b><span>{{ a.texte }}</span></div>
+      <span class="btn-secondary btn-sm">{{ a.cta }} <app-icon name="arrow-right"></app-icon></span>
+    </a>
+
+    <section class="card timeline-card mb">
+      <div class="card-header"><h2><app-icon name="route"></app-icon> Suivi de mon stage</h2><span class="muted small">{{ etapesFaites() }} / {{ etapes().length }} étapes franchies</span></div>
+      <div class="card-body">
+    <ol class="steps" aria-label="Étapes du stage">
+      <li *ngFor="let e of etapes(); let i = index" [class.done]="e.fait" [class.next]="i === prochaineEtape()" [attr.aria-current]="i === prochaineEtape() ? 'step' : null">
+        <span class="step-ico"><app-icon [name]="e.fait ? 'check' : e.icone"></app-icon></span>
+        <span>{{ e.libelle }}</span>
+      </li>
+    </ol>
+      </div>
+    </section>
+
+    <div class="stat-grid stat-grid-4">
+      <a class="stat" routerLink="/stagiaire/taches"><span class="stat-icon"><app-icon name="list-todo"></app-icon></span><div><div class="stat-label">Tâches à réaliser</div><div class="stat-value">{{ d.taches.aFaire.length }}</div><div class="stat-sub">{{ d.taches.parStatut.a_corriger }} à corriger · {{ d.taches.parStatut.en_attente_validation }} en validation</div></div></a>
+      <a class="stat" routerLink="/stagiaire/livrables"><span class="stat-icon warning"><app-icon name="folder-open"></app-icon></span><div><div class="stat-label">Livrables</div><div class="stat-value">{{ d.livrables.length }}<small> / 2</small></div><div class="stat-sub">{{ d.livrables.length ? 'Dernières versions déposées' : 'Aucun dépôt' }}</div></div></a>
+      <a class="stat" routerLink="/stagiaire/evaluations"><span class="stat-icon success"><app-icon name="award"></app-icon></span><div><div class="stat-label">Évaluations publiées</div><div class="stat-value">{{ d.evaluations.nombre }}</div><div class="stat-sub" *ngIf="d.evaluations.derniere as e">Dernière : {{ e.noteGlobale | number: '1.0-2' : 'fr-FR' }}/20 ({{ mention(e.noteGlobale) }})</div></div></a>
+      <a class="stat" routerLink="/stagiaire/reunions"><span class="stat-icon neutral"><app-icon name="calendar-days"></app-icon></span><div><div class="stat-label">Prochaines réunions</div><div class="stat-value">{{ d.prochainesReunions.length }}</div><div class="stat-sub" *ngIf="d.prochainesReunions[0] as r">{{ dateHeure(r.debut) }}</div></div></a>
+    </div>
+
+    <div class="grid-main-side">
+      <div class="stack">
+        <!-- Sujet, objectifs, étapes -->
+        <section class="card">
+          <div class="card-header"><h2><app-icon name="book-open"></app-icon> Mon sujet de stage</h2></div>
+          <div class="card-body">
+            <ng-container *ngIf="d.sujets.length; else pasDeSujet">
+              <article class="subject" *ngFor="let sj of d.sujets">
+                <span class="badge badge-success">Attribué</span>
+                <h4>{{ sj.titre }}</h4>
+                <p class="pre">{{ sj.description }}</p>
+                <div class="subject-sec" *ngIf="sj.objectifs"><h5><app-icon name="target"></app-icon> Objectifs</h5><p class="pre">{{ sj.objectifs }}</p></div>
+                <div class="subject-sec" *ngIf="sj.competencesRequises?.length"><h5><app-icon name="wrench"></app-icon> Compétences attendues</h5><div class="chips"><span class="chip" *ngFor="let c of sj.competencesRequises">{{ c }}</span></div></div>
+                <div class="subject-sec" *ngIf="sj.etapes?.length">
+                  <h5><app-icon name="signpost"></app-icon> Étapes de réalisation</h5>
+                  <ol class="steps-v">
+                    <li *ngFor="let e of sj.etapes" [class.done]="(d.progressionParEtape[e.id!]?.pourcentage ?? 0) === 100">
+                      <b>{{ e.titre }}</b><span class="muted small" *ngIf="d.progressionParEtape[e.id!] as p"> · {{ p.pourcentage }} %</span>
+                      <p class="small muted" *ngIf="e.description">{{ e.description }}</p>
+                    </li>
+                  </ol>
+                </div>
+                <div class="subject-sec reco" *ngIf="sj.recommandations"><h5><app-icon name="lightbulb"></app-icon> Recommandations de votre encadreur</h5><p class="pre">{{ sj.recommandations }}</p></div>
+              </article>
+            </ng-container>
+            <ng-template #pasDeSujet>
+              <app-empty-state icon="book-open" titre="Sujet en cours d'attribution" texte="L'administrateur s'appuie notamment sur l'analyse de votre CV pour choisir votre sujet." [compact]="true"></app-empty-state>
+            </ng-template>
+          </div>
+        </section>
+
+        <!-- Tâches à faire -->
+        <section class="card">
+          <div class="card-header"><h2><app-icon name="list-checks"></app-icon> Tâches en cours</h2><a routerLink="/stagiaire/taches">Tout voir</a></div>
+          <div class="card-body list-compact">
+            <a class="lc-item" *ngFor="let t of d.taches.aFaire.slice(0, 6)" routerLink="/stagiaire/taches">
+              <span class="lc-ico" [ngClass]="t.statut === 'a_corriger' ? 'danger' : t.enRetard ? 'warning' : 'info'"><app-icon [name]="t.statut === 'a_corriger' ? 'rotate-ccw' : 'circle'"></app-icon></span>
+              <span><b>{{ t.titre }}</b><small class="muted">{{ t.statut === 'a_corriger' ? 'Correction demandée' : t.statut === 'en_cours' ? 'En cours' : 'À faire' }}<ng-container *ngIf="t.dateLimite"> · {{ echeance(t.dateLimite) }}</ng-container></small></span>
+              <span class="prio" [attr.data-p]="t.priorite">{{ t.priorite }}</span>
+            </a>
+            <div class="empty-mini" *ngIf="!d.taches.aFaire.length"><app-icon name="check-check"></app-icon><p>Aucune tâche en attente de votre part.</p></div>
+          </div>
+        </section>
+
+        <!-- Commentaires de l'encadreur -->
+        <section class="card">
+          <div class="card-header"><h2><app-icon name="message-square-quote"></app-icon> Commentaires de votre encadreur</h2></div>
+          <div class="card-body">
+            <ol class="thread" *ngIf="d.commentaires.length; else pasCom">
+              <li *ngFor="let c of d.commentaires" [attr.data-type]="c.type">
+                <div class="thread-head"><b>{{ c.auteurNom }}</b><span class="muted small">sur « {{ c.tacheTitre }} »</span><small class="muted">{{ relatif(c.creeLe) }}</small></div>
+                <p class="pre">{{ c.contenu }}</p>
+              </li>
+            </ol>
+            <ng-template #pasCom><p class="muted small">Aucun commentaire pour le moment.</p></ng-template>
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <!-- Accès à l'intelligence artificielle -->
+        <section class="ai-access">
+          <h3><app-icon name="sparkles"></app-icon> Assistant IA</h3>
+          <p>Gemini analyse votre CV et un réseau de neurones vous recommande les sujets de stage les plus adaptés à votre profil.</p>
+          <a class="btn-light btn-sm" routerLink="/dashboard" fragment="analyse-ia"><app-icon name="wand-sparkles"></app-icon> {{ d.stagiaire.cv ? 'Voir mon analyse' : 'Déposer mon CV' }}</a>
+        </section>
+
+        <!-- Encadreur -->
+        <section class="card">
+          <div class="card-header"><h3><app-icon name="id-card"></app-icon> Mon encadreur</h3></div>
+          <div class="card-body">
+            <div class="stack-sm" *ngIf="d.encadreurs.length; else aucunEncadreur">
+              <article class="person" *ngFor="let e of d.encadreurs">
+                <span class="avatar avatar-lg">{{ (e.prenom[0] || '') + (e.nom[0] || '') }}</span>
+                <div>
+                  <b>{{ e.prenom }} {{ e.nom }}</b>
+                  <span>{{ e.fonction }}<ng-container *ngIf="e.specialite"> · {{ e.specialite }}</ng-container></span>
+                  <a *ngIf="e.email" [href]="'mailto:' + e.email"><app-icon name="mail"></app-icon> {{ e.email }}</a>
+                  <a *ngIf="e.telephone" [href]="'tel:' + e.telephone"><app-icon name="phone"></app-icon> {{ e.telephone }}</a>
+                  <span *ngIf="e.bureau"><app-icon name="map-pin"></app-icon> {{ e.bureau }}</span>
+                  <a class="btn-secondary btn-sm mt-sm" routerLink="/stagiaire/messages" [queryParams]="{ role: 'encadreur', id: e.id }"><app-icon name="message-circle-more"></app-icon> Écrire</a>
+                </div>
+              </article>
+            </div>
+            <ng-template #aucunEncadreur><div class="empty-mini"><app-icon name="user"></app-icon><p>Votre encadreur sera affecté par l'administrateur.</p></div></ng-template>
+          </div>
+        </section>
+
+        <!-- Réunions et échéances -->
+        <section class="card">
+          <div class="card-header"><h3><app-icon name="calendar"></app-icon> Agenda</h3><a routerLink="/stagiaire/reunions">Calendrier</a></div>
+          <div class="card-body stack-sm">
+            <a class="mini-meeting" *ngFor="let r of d.prochainesReunions" routerLink="/stagiaire/reunions">
+              <span class="mm-date"><b>{{ jour(r.debut) }}</b><small>{{ mois(r.debut) }}</small></span>
+              <span><b>{{ r.titre }}</b><small class="muted">{{ dateHeure(r.debut) }}</small></span>
+              <app-icon name="video" class="text-primary" *ngIf="r.lienVisio"></app-icon>
+            </a>
+            <div class="mini-meeting deadline" *ngFor="let t of d.echeances.slice(0, 5)" [class.late]="t.enRetard">
+              <span class="mm-date"><b>{{ jour(t.dateLimite!) }}</b><small>{{ mois(t.dateLimite!) }}</small></span>
+              <span><b>{{ t.titre }}</b><small class="muted">Échéance · {{ echeance(t.dateLimite) }}</small></span>
+            </div>
+            <div class="empty-mini" *ngIf="!d.prochainesReunions.length && !d.echeances.length"><app-icon name="calendar-check"></app-icon><p>Rien de prévu.</p></div>
+          </div>
+        </section>
+
+        <!-- Livrables -->
+        <section class="card">
+          <div class="card-header"><h3><app-icon name="folder-check"></app-icon> Validation des livrables</h3><a routerLink="/stagiaire/livrables">Déposer</a></div>
+          <div class="card-body doc-list">
+            <div *ngFor="let l of d.livrables" class="doc-row">
+              <app-icon [name]="l.type === 'projet' ? 'file-archive' : 'file-text'"></app-icon>
+              <span>{{ l.type === 'projet' ? 'Projet' : 'Rapport' }} v{{ l.version }}</span>
+              <span class="badge" [ngClass]="statutsLivrable[l.statut].badge">{{ statutsLivrable[l.statut].libelle }}</span>
+            </div>
+            <p class="muted small" *ngIf="!d.livrables.length">Aucun livrable déposé.</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h3><app-icon name="activity"></app-icon> Historique</h3></div>
+          <div class="card-body"><app-activites [activites]="d.activites.slice(0, 8)"></app-activites></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- CV + Analyse IA (fonctionnalités existantes conservées) -->
+    <h2 class="section-title" id="analyse-ia"><app-icon name="sparkles"></app-icon> Mon CV et l'analyse intelligente</h2>
+    <section class="card cv-card" id="mon-cv">
+      <div class="card-body cv-row">
+        <div class="deliverable-head">
+          <h3><app-icon name="file-user"></app-icon> CV</h3>
+          <a *ngIf="d.stagiaire.cv" class="btn-ghost btn-sm" [href]="data.fichierUrl(d.stagiaire.id, 'cv')" target="_blank" rel="noopener"><app-icon name="eye"></app-icon> Voir</a>
+          <span *ngIf="!d.stagiaire.cv" class="badge badge-warning">À déposer</span>
+        </div>
+        <app-file-drop #dropCv accept=".pdf,.docx,.doc" [maxMo]="5" [libelle]="d.stagiaire.cv ? 'Remplacer mon CV' : 'Déposer mon CV'"
+                       [disabled]="envoiCv()" (fichierChange)="cvChoisi = $event"></app-file-drop>
+        <button type="button" class="btn" *ngIf="cvChoisi" (click)="envoyerCv()" [disabled]="envoiCv()">
+          <app-icon [name]="envoiCv() ? 'loader-circle spin' : 'cloud-upload'"></app-icon> {{ envoiCv() ? 'Envoi…' : 'Enregistrer ce CV' }}
+        </button>
+      </div>
+    </section>
+    <ng-container *ngFor="let v of [versionCv()]">
+      <app-recommandations [stagiaireId]="d.stagiaire.id" [modeStagiaire]="true"></app-recommandations>
+    </ng-container>
+  </ng-container>
+
+  <ng-template #chargement>
+    <div class="card" *ngIf="erreur(); else squelette">
+      <app-empty-state icon="circle-alert" titre="Impossible de charger votre espace" [texte]="erreur()">
+        <button type="button" class="btn-secondary btn-sm" (click)="charger()"><app-icon name="rotate-cw"></app-icon> Réessayer</button>
+      </app-empty-state>
+    </div>
+    <ng-template #squelette><app-skeleton variant="page"></app-skeleton></ng-template>
+  </ng-template>
+</div>

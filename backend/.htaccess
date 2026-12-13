@@ -1,0 +1,22 @@
+# ============================================================
+#  Backend (Apache / XAMPP) : seul public/ est exposé.
+#  http://localhost/<chemin>/backend/api/...  ->  public/index.php
+#  app/, config/, database/, storage/, vendor/, .env… : jamais accessibles.
+# ============================================================
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  # Tout ce qui n'est pas déjà dans public/ y est redirigé
+  RewriteRule ^(?!public/)(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+  Require all denied
+</IfModule>
+
+<FilesMatch "^(\.env.*|composer\.(json|lock)|.*\.sql|.*\.md|\.git.*)$">
+  Require all denied
+</FilesMatch>

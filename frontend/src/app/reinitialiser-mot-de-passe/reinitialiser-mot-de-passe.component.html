@@ -1,0 +1,52 @@
+<div class="auth-page">
+  <div class="auth-layout single">
+    <form class="auth-card" (ngSubmit)="onSubmit()" novalidate *ngIf="!termine; else succes">
+      <a class="auth-mobile-brand" routerLink="/" aria-label="Accueil"><app-logo></app-logo></a>
+      <div class="auth-head">
+        <h1>Nouveau mot de passe</h1>
+        <p>Choisissez un nouveau mot de passe pour votre espace stagiaire.</p>
+      </div>
+
+      <div class="form">
+        <div class="field" [class.invalid]="soumis && !!erreurPwd">
+          <label for="password">Nouveau mot de passe</label>
+          <div class="input-pwd">
+            <input id="password" [type]="afficher ? 'text' : 'password'" name="password" autocomplete="new-password"
+                   [(ngModel)]="password" maxlength="128" required />
+            <button type="button" class="pwd-eye" (click)="afficher = !afficher"
+                    [attr.aria-label]="afficher ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+              <app-icon [name]="afficher ? 'eye-off' : 'eye'"></app-icon>
+            </button>
+          </div>
+          <span class="field-hint">8 caractères minimum, avec au moins une lettre et un chiffre.</span>
+        </div>
+
+        <div class="field" [class.invalid]="soumis && password !== passwordConfirmation">
+          <label for="passwordConfirmation">Confirmation</label>
+          <input id="passwordConfirmation" [type]="afficher ? 'text' : 'password'" name="passwordConfirmation"
+                 autocomplete="new-password" [(ngModel)]="passwordConfirmation" maxlength="128" required />
+        </div>
+
+        <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+
+        <button type="submit" class="btn btn-lg btn-block" [disabled]="chargement">
+          <app-icon [name]="chargement ? 'loader-circle spin' : 'check'"></app-icon>
+          {{ chargement ? 'Enregistrement…' : 'Enregistrer le mot de passe' }}
+        </button>
+      </div>
+
+      <p class="auth-foot">Lien expiré ? <a routerLink="/mot-de-passe-oublie">Refaire une demande</a></p>
+    </form>
+
+    <ng-template #succes>
+      <div class="auth-card auth-success">
+        <span class="icon-circle"><app-icon name="check"></app-icon></span>
+        <div class="auth-head">
+          <h1>Mot de passe modifié</h1>
+          <p>{{ message }}</p>
+        </div>
+        <a routerLink="/login" class="btn btn-block"><app-icon name="log-in"></app-icon> Se connecter</a>
+      </div>
+    </ng-template>
+  </div>
+</div>

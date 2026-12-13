@@ -1,0 +1,36 @@
+<div class="auth-page">
+  <div class="auth-layout single">
+    <form class="auth-card" (ngSubmit)="onSubmit()" novalidate>
+      <a class="auth-mobile-brand" routerLink="/" aria-label="Accueil"><app-logo></app-logo></a>
+      <div class="auth-head">
+        <h1>Mot de passe oublié</h1>
+        <p>Répondez à la question de sécurité choisie lors de votre inscription pour définir un nouveau mot de passe.</p>
+      </div>
+
+      <div class="form">
+        <div class="field">
+          <label for="email">Adresse email</label>
+          <input id="email" type="email" name="email" [(ngModel)]="email" placeholder="prenom.nom@email.com"
+                 autocomplete="email" maxlength="100" required [readonly]="!!question" />
+        </div>
+
+        <div class="field" *ngIf="question">
+          <label for="reponse">{{ question }}</label>
+          <input id="reponse" type="text" name="reponse" [(ngModel)]="reponse" placeholder="Votre réponse"
+                 autocomplete="off" maxlength="100" required />
+          <span class="field-hint">Majuscules et accents ne sont pas pris en compte ·
+            <button type="button" class="btn-link" (click)="changerEmail()">changer d'email</button></span>
+        </div>
+
+        <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+
+        <button type="submit" class="btn btn-lg btn-block" [disabled]="chargement">
+          <app-icon [name]="chargement ? 'loader-circle spin' : (question ? 'shield-check' : 'badge-question-mark')"></app-icon>
+          {{ libelleBouton }}
+        </button>
+      </div>
+
+      <p class="auth-foot"><a routerLink="/login"><app-icon name="arrow-left"></app-icon> Retour à la connexion</a></p>
+    </form>
+  </div>
+</div>

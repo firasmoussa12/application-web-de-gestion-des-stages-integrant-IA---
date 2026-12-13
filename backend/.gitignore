@@ -1,0 +1,12 @@
+# Secrets locaux : ne jamais partager
+.env
+config.local.php
+# Fichiers déposés par les utilisateurs (données personnelles)
+storage/uploads/*
+!storage/uploads/.htaccess
+!storage/uploads/.gitkeep
+uploads/*
+storage/logs/*
+!storage/logs/.gitkeep
+# Tests
+tests/tmp/

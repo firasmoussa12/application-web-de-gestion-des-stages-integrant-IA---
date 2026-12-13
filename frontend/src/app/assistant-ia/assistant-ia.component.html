@@ -1,0 +1,120 @@
+<div class="page">
+  <section class="ai-hero">
+    <div>
+      <span class="ai-tag ai-tag-dark"><app-icon name="sparkles"></app-icon> Propulsé par Google Gemini</span>
+      <h1><app-icon name="sparkles"></app-icon> Analyses des CV</h1>
+      <p>Gemini analyse chaque CV (données personnelles masquées), identifie compétences, expériences et formations, puis évalue les sujets disponibles pour proposer les 5 plus adaptés, avec un score explicable et une justification.</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="chargerTableau()"><app-icon name="rotate-cw"></app-icon> Actualiser</button>
+  </section>
+
+  <ng-container *ngIf="tableau()?.configuration as conf">
+    <p class="alert alert-warn mb" *ngIf="!conf.serviceDisponible">
+      <app-icon name="plug"></app-icon>
+      <span><b>Analyse par Gemini non configurée.</b> {{ conf.message }}</span>
+    </p>
+    <p class="alert alert-success mb" *ngIf="conf.serviceDisponible">
+      <app-icon name="cpu"></app-icon>
+      <span><b>Google Gemini — modèle {{ conf.modele }}</b> · clé API stockée sur le serveur · {{ conf.quotaParHeure }} analyses par heure et par utilisateur au maximum</span>
+    </p>
+  </ng-container>
+  <p class="alert alert-error mb" *ngIf="erreurTableau()"><app-icon name="circle-alert"></app-icon><span>{{ erreurTableau() }}</span></p>
+
+  <div class="stat-grid stat-grid-4">
+    <div class="stat"><span class="stat-icon violet"><app-icon name="cpu"></app-icon></span>
+      <div><div class="stat-label">Analyses réalisées</div><div class="stat-value">{{ tableau()?.statistiques?.totalAnalyses ?? '—' }}</div></div></div>
+    <div class="stat"><span class="stat-icon neutral"><app-icon name="users"></app-icon></span>
+      <div><div class="stat-label">CV analysés</div><div class="stat-value">{{ tableau()?.statistiques?.stagiairesAnalyses ?? '—' }}<small> / {{ nbAvecCv() }}</small></div><div class="stat-sub">CV déposés</div></div></div>
+    <div class="stat"><span class="stat-icon success"><app-icon name="gauge"></app-icon></span>
+      <div><div class="stat-label">Compatibilité moyenne du 1er choix</div>
+        <div class="stat-value">{{ tableau()?.statistiques?.scoreMoyenTop ?? '—' }}<small *ngIf="tableau()?.statistiques?.scoreMoyenTop !== null && tableau()?.statistiques?.scoreMoyenTop !== undefined"> %</small></div></div></div>
+    <div class="stat"><span class="stat-icon neutral"><app-icon name="book-marked"></app-icon></span>
+      <div><div class="stat-label">Sujets disponibles</div><div class="stat-value">{{ sujetsDisponibles().length }}</div></div></div>
+  </div>
+
+  <!-- Liste des analyses -->
+  <section class="card">
+    <div class="toolbar">
+      <h2 class="h-card">Dernière analyse de chaque stagiaire</h2>
+      <div class="search">
+        <app-icon name="search"></app-icon>
+        <input type="search" placeholder="Nom, compétence, sujet…" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" aria-label="Rechercher une analyse" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Stagiaire</th><th>Domaine principal</th><th>Compétences clés</th><th>1er sujet recommandé</th><th>Date</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let a of analysesFiltrees()" [class.selected]="a.stagiaireId === selectionId()">
+            <td>
+              <div class="cell-user">
+                <span class="avatar">{{ (a.prenom[0] || '') + (a.nom[0] || '') }}</span>
+                <div><b>{{ a.prenom }} {{ a.nom }}</b><small>{{ data.getFiliereNom(a.filiereId) }}</small></div>
+              </div>
+            </td>
+            <td><b>{{ a.domainePrincipal || '—' }}</b><div class="small" [class.muted]="a.statutAnalyse !== 'verification_requise'" [class.text-danger]="a.statutAnalyse === 'verification_requise'">{{ a.moteur === 'historique' ? 'Analyse historique' : a.niveau }}</div></td>
+            <td><div class="chips"><span class="chip" *ngFor="let c of a.competencesCles">{{ c }}</span></div></td>
+            <td>
+              <ng-container *ngIf="a.meilleurSujetTitre; else aucun">
+                <span class="score-pill" [ngClass]="classeScore(a.meilleurScore)">{{ a.meilleurScore }}%</span>{{ a.meilleurSujetTitre }}
+              </ng-container>
+              <ng-template #aucun><span class="muted">—</span></ng-template>
+            </td>
+            <td class="nowrap"><span class="small">{{ a.date | date: 'dd/MM/yy HH:mm' }}</span><div class="small muted">par {{ a.demandeePar === 'admin' ? 'l\'admin' : 'le stagiaire' }}</div></td>
+            <td class="col-actions"><button type="button" class="btn-secondary btn-sm" (click)="choisir(a.stagiaireId)">Détail</button></td>
+          </tr>
+          <tr *ngIf="tableau() && analysesFiltrees().length === 0">
+            <td colspan="6" class="empty-state"><app-icon name="sparkles"></app-icon> Aucune analyse {{ recherche() ? 'ne correspond à la recherche' : 'pour le moment' }}.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pending-analyses" *ngIf="sansAnalyse().length > 0">
+      <small><app-icon name="hourglass"></app-icon> CV pas encore analysés :</small>
+      <button type="button" class="chip chip-btn" *ngFor="let s of sansAnalyse()" (click)="choisir(s.id)">{{ s.prenom }} {{ s.nom }}</button>
+    </div>
+  </section>
+
+  <!-- Choix / détail -->
+  <section class="card mt" id="detail-analyse">
+    <div class="card-header">
+      <h2><app-icon name="user-round-search"></app-icon> Analyser un stagiaire</h2>
+      <select id="choix" name="choix" class="select-choix" [ngModel]="selectionId()" (ngModelChange)="choisir($event)" aria-label="Choisir un stagiaire">
+        <option [ngValue]="null" disabled>Choisir un stagiaire</option>
+        <option *ngFor="let s of stagiaires()" [ngValue]="s.id">
+          {{ s.nom }} {{ s.prenom }} — {{ data.getFiliereNom(s.filiereId) }} ({{ libelleStatut(s.statut) }}){{ s.cv ? '' : ' · sans CV' }}
+        </option>
+      </select>
+    </div>
+
+    <div class="card-body">
+      <ng-container *ngIf="stagiaire() as s; else aucunChoix">
+        <div class="profile-strip">
+          <span class="avatar avatar-lg">{{ (s.prenom[0] || '') + (s.nom[0] || '') }}</span>
+          <div>
+            <b>{{ s.prenom }} {{ s.nom }}</b>
+            <small>{{ data.getFiliereNom(s.filiereId) }} · {{ s.email }}</small>
+          </div>
+          <span class="badge" [ngClass]="'statut-' + s.statut">{{ libelleStatut(s.statut) }}</span>
+          <a *ngIf="data.cvUrl(s) as lien" class="btn-secondary btn-sm" [href]="lien" target="_blank" rel="noopener"><app-icon name="file-text"></app-icon> CV</a>
+          <a *ngIf="s.statut === 'accepte'" class="btn-secondary btn-sm" [routerLink]="['/stagiaires', s.id, 'encadreurs']"><app-icon name="network"></app-icon> Encadrement</a>
+        </div>
+
+        <p class="alert alert-info mt" *ngIf="s.statut !== 'accepte'">
+          <app-icon name="info"></app-icon>
+          <span>Demande en attente : vous pouvez analyser le profil dès maintenant ; l'attribution d'un sujet se fait après
+            <a routerLink="/inscriptions">acceptation de la demande</a>.</span>
+        </p>
+
+        <!-- Le composant est recréé à chaque changement de stagiaire -->
+        <ng-container *ngFor="let id of [s.id]">
+          <app-recommandations [stagiaireId]="id" [peutAssigner]="true" (analyseTerminee)="chargerTableau()"></app-recommandations>
+        </ng-container>
+      </ng-container>
+      <ng-template #aucunChoix>
+        <div class="empty-state"><app-icon name="pointer"></app-icon> Choisissez un stagiaire (ou cliquez sur « Détail ») pour consulter ou lancer son analyse.</div>
+      </ng-template>
+    </div>
+  </section>
+</div>

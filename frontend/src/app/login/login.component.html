@@ -1,0 +1,77 @@
+<div class="auth-layout">
+  <!-- Colonne visuelle (ordinateur) -->
+  <aside class="auth-aside">
+    <app-logo class="logo-on-dark" sousTitre="Plateforme de suivi des stages"></app-logo>
+
+    <div class="auth-aside-body">
+      <app-auth-illustration></app-auth-illustration>
+      <h2>Pilotez chaque stage, de la candidature à l'évaluation finale.</h2>
+      <p>Encadrement, sujets, tâches, livrables et recommandations par l'IA, réunis dans un espace unique et sécurisé.</p>
+    </div>
+
+    <ul class="auth-points">
+      <li><app-icon name="lock-keyhole"></app-icon><span>Session sécurisée et données personnelles protégées</span></li>
+      <li><app-icon name="sparkles"></app-icon><span>Recommandation de sujets à partir du CV avec Google Gemini</span></li>
+      <li><app-icon name="users"></app-icon><span>Espaces dédiés : administrateur, encadreur et stagiaire</span></li>
+    </ul>
+  </aside>
+
+  <!-- Formulaire -->
+  <div class="auth-panel">
+    <form class="auth-card" (ngSubmit)="onSubmit()" novalidate>
+      <a class="auth-mobile-brand" routerLink="/" aria-label="Accueil"><app-logo></app-logo></a>
+
+      <div class="auth-head">
+        <span class="auth-eyebrow"><app-icon name="sparkles"></app-icon> Bon retour parmi nous</span>
+        <h1>Connexion à votre espace</h1>
+        <p>Administrateur : identifiant · Encadreur et stagiaire : adresse email</p>
+      </div>
+
+      <p class="alert alert-info" *ngIf="infoMessage"><app-icon name="history"></app-icon><span>{{ infoMessage }}</span></p>
+
+      <div class="form">
+        <div class="field" [class.invalid]="soumis && !username.trim()">
+          <label for="username">Identifiant ou email</label>
+          <div class="input-icon">
+            <app-icon name="mail"></app-icon>
+            <input id="username" type="text" name="username" autocomplete="username" [(ngModel)]="username"
+                   required maxlength="150" autofocus placeholder="admin ou prenom.nom@email.com"
+                   [attr.aria-invalid]="soumis && !username.trim()" aria-describedby="err-username" />
+          </div>
+          <p class="field-error" id="err-username" *ngIf="soumis && !username.trim()"><app-icon name="circle-alert"></app-icon>Veuillez saisir votre identifiant ou votre email.</p>
+        </div>
+
+        <div class="field" [class.invalid]="soumis && !password">
+          <div class="auth-row">
+            <label for="password" class="label">Mot de passe</label>
+            <a routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+          </div>
+          <div class="input-icon input-pwd">
+            <app-icon name="lock"></app-icon>
+            <input id="password" [type]="afficherMotDePasse ? 'text' : 'password'" name="password" autocomplete="current-password"
+                   [(ngModel)]="password" required maxlength="128" placeholder="••••••••"
+                   [attr.aria-invalid]="soumis && !password" aria-describedby="err-password" />
+            <button type="button" class="pwd-eye" (click)="afficherMotDePasse = !afficherMotDePasse"
+                    [attr.aria-label]="afficherMotDePasse ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                    [attr.aria-pressed]="afficherMotDePasse">
+              <app-icon [name]="afficherMotDePasse ? 'eye-off' : 'eye'"></app-icon>
+            </button>
+          </div>
+          <p class="field-error" id="err-password" *ngIf="soumis && !password"><app-icon name="circle-alert"></app-icon>Veuillez saisir votre mot de passe.</p>
+        </div>
+
+        <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+
+        <button type="submit" class="btn btn-lg btn-block" [disabled]="chargement">
+          <app-icon [name]="chargement ? 'loader-circle spin' : 'log-in'"></app-icon>
+          {{ chargement ? 'Connexion…' : 'Se connecter' }}
+        </button>
+      </div>
+
+      <div class="auth-divider"><span>Nouveau sur la plateforme ?</span></div>
+      <a class="btn-secondary btn-lg btn-block" routerLink="/inscription"><app-icon name="user-plus"></app-icon> Faire une demande d'inscription</a>
+
+      <p class="auth-legal"><app-icon name="shield-check"></app-icon> Session sécurisée · tentatives répétées bloquées automatiquement</p>
+    </form>
+  </div>
+</div>

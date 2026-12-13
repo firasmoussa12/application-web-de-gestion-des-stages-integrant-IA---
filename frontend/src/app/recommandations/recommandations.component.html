@@ -1,0 +1,260 @@
+<section class="ai-panel">
+  <div class="ai-head">
+    <div>
+      <h3><app-icon name="sparkles"></app-icon> Analyse du CV et sujets recommandés</h3>
+      <p *ngIf="resultat() as r; else sousTitre">
+        Dernière analyse le {{ r.date | date: 'd MMMM y à HH:mm' }} · {{ r.nbSujetsAnalyses }} sujet(s) comparé(s)
+      </p>
+      <ng-template #sousTitre><p>Gemini analyse le CV (données personnelles masquées), un réseau de neurones calcule la compatibilité avec chaque sujet disponible, puis Gemini explique les résultats.</p></ng-template>
+    </div>
+    <div class="ai-head-actions">
+      <span class="ai-tag"><app-icon name="cpu"></app-icon> Gemini + Deep Learning</span>
+      <button type="button" class="btn" (click)="analyser()" [disabled]="analyseEnCours() || chargementInitial() || !aUnCv()">
+        <app-icon [name]="analyseEnCours() ? 'loader-circle spin' : 'wand-sparkles'"></app-icon>
+        {{ analyseEnCours() ? 'Analyse en cours…' : (resultat() ? 'Mettre à jour' : 'Analyser le CV') }}
+      </button>
+    </div>
+  </div>
+
+  <div class="ai-body">
+    <p class="alert alert-error" *ngIf="erreur()" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ erreur() }}</span></p>
+
+    <!-- Sans CV -->
+    <div class="ai-placeholder" *ngIf="!aUnCv() && !chargementInitial() && !resultat()">
+      <app-icon name="file-user"></app-icon>
+      <p><b>Aucun CV déposé.</b><br />
+        {{ modeStagiaire ? 'Déposez votre CV (PDF ou DOCX) pour obtenir vos recommandations.' : 'Ce stagiaire doit déposer son CV (PDF ou DOCX) avant l\'analyse.' }}</p>
+    </div>
+
+    <!-- Chargement de la dernière analyse -->
+    <div class="skeleton-list" *ngIf="chargementInitial()">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div>
+    </div>
+
+    <!-- Progression pendant l'analyse -->
+    <ol class="ai-progress" *ngIf="analyseEnCours()" aria-live="polite">
+      <li *ngFor="let e of etapes; let i = index" [class.done]="i < etape()" [class.active]="i === etape()">
+        <span class="dot"><app-icon [name]="i < etape() ? 'check' : (i === etape() ? 'loader-circle spin' : 'circle')"></app-icon></span>
+        {{ e }}
+      </li>
+    </ol>
+
+    <!-- Avant la première analyse -->
+    <div class="ai-placeholder" *ngIf="aUnCv() && !resultat() && !analyseEnCours() && !chargementInitial()">
+      <app-icon name="target"></app-icon>
+      <p>Lancez l'analyse pour découvrir les compétences et expériences identifiées et les 5 sujets les plus adaptés, avec leur score de compatibilité et sa justification.
+        {{ modeStagiaire ? 'Vos coordonnées (nom, email, téléphone, adresse…) sont masquées avant l\'envoi du CV à Gemini.' : '' }}</p>
+    </div>
+
+    <ng-container *ngIf="resultat() as res">
+      <ng-container *ngIf="!analyseEnCours()">
+        <p class="alert alert-warn" *ngIf="res.cvModifieDepuis">
+          <app-icon name="refresh-cw"></app-icon><span>Le CV a été remplacé depuis cette analyse : mettez à jour les recommandations.</span>
+        </p>
+        <p class="alert alert-info" *ngIf="res.message"><app-icon name="info"></app-icon><span>{{ res.message }}</span></p>
+
+        <!-- ================= Analyse historique réalisée par l'ancien modèle CNN ================= -->
+        <ng-container *ngIf="res.moteur === 'cnn' && res.cnn as cnn">
+          <p class="alert alert-info">
+            <app-icon name="history"></app-icon>
+            <span>Analyse historique enregistrée avec l'ancien modèle CNN. Cliquez sur « Mettre à jour » pour obtenir une analyse par Gemini.</span>
+          </p>
+          <!-- Statut de l'analyse -->
+          <div class="alert" [ngClass]="res.statut === 'ok' ? 'alert-success' : 'alert-warn'">
+            <app-icon [name]="res.statut === 'ok' ? 'badge-check' : 'triangle-alert'"></app-icon>
+            <div>
+              <b>{{ res.statut === 'ok' ? 'Analyse fiable' : 'Profil à vérifier' }}</b>
+              <ul class="verif-list" *ngIf="res.raisonsVerification.length">
+                <li *ngFor="let r of res.raisonsVerification">{{ r }}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="profile-head">
+            <div class="ai-profile">
+              <p class="eyebrow-sm"><app-icon name="id-card"></app-icon> Profil issu de l'analyse</p>
+              <p>{{ res.profil }}</p>
+              <p class="synthese" *ngIf="res.synthese"><app-icon name="compass"></app-icon> {{ res.synthese }}</p>
+            </div>
+            <div class="mini-kpis">
+              <div><small>Domaine prédit (CNN)</small><b>{{ cnn.fiable ? cnn.libellePredit : (cnn.entraine ? 'Incertain' : 'Modèle non entraîné') }}</b></div>
+              <div><small>Probabilité</small><b>{{ cnn.confiance !== null ? pct(cnn.confiance) + ' %' : '—' }}</b></div>
+              <div><small>Compétences identifiées</small><b>{{ res.competencesExtraites.length }}</b></div>
+              <div><small>Pages analysées</small><b>{{ cnn.pagesAnalysees }}<ng-container *ngIf="cnn.nbPagesDocument > cnn.pagesAnalysees"> / {{ cnn.nbPagesDocument }}</ng-container> · {{ libelleRendu(cnn.rendu) }}</b></div>
+            </div>
+          </div>
+
+          <!-- Compétences identifiées dans le texte du CV -->
+          <div class="tech-chips">
+            <div>
+              <small>Compétences identifiées dans le texte du CV (référentiel)</small>
+              <div class="chips" *ngIf="res.competencesExtraites.length; else aucuneComp">
+                <span class="chip chip-accent" *ngFor="let c of res.competencesExtraites" [title]="c.occurrences + ' occurrence(s)'">{{ c.nom }}</span>
+              </div>
+              <ng-template #aucuneComp><p class="field-hint">Aucune compétence reconnue.</p></ng-template>
+            </div>
+            <div *ngIf="res.domainesCompetences.length">
+              <small>Domaines couverts par ces compétences</small>
+              <div class="chips"><span class="chip" *ngFor="let d of res.domainesCompetences">{{ d.libelle }} · {{ d.nbCompetences }}</span></div>
+            </div>
+          </div>
+
+          <div class="ai-grid">
+            <div class="chart-card">
+              <h4><app-icon name="cpu"></app-icon> Classes prédites par le CNN</h4>
+              <p class="chart-sub">Probabilités Softmax moyennées sur les pages du CV (seuil de fiabilité : {{ cnn.seuil !== null ? pct(cnn.seuil) + ' %' : '—' }}). Elles classent le document et ne sont pas des scores de compatibilité.</p>
+              <div class="chart-box" *ngIf="probabilites() as cfg; else pasDeCnn"><app-chart [config]="cfg"></app-chart></div>
+              <ng-template #pasDeCnn>
+                <p class="field-hint"><app-icon name="hourglass"></app-icon> Le modèle CNN n'est pas encore entraîné : aucune classe n'est prédite. Les scores reposent uniquement sur les compétences.</p>
+              </ng-template>
+            </div>
+            <div class="chart-card" *ngIf="barres() as cfg">
+              <h4><app-icon name="chart-no-axes-combined"></app-icon> Compatibilité par sujet</h4>
+              <p class="chart-sub">Méthode : {{ res.methodeScore?.formule || '—' }}</p>
+              <div class="chart-box"><app-chart [config]="cfg"></app-chart></div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============ Analyse Gemini (et analyses historiques de l'ancien moteur) ============ -->
+        <ng-container *ngIf="res.moteur !== 'cnn' && res.profilDetaille as pd">
+          <div class="alert" *ngIf="res.moteur === 'gemini'" [ngClass]="res.statut === 'ok' ? 'alert-success' : 'alert-warn'">
+            <app-icon [name]="res.statut === 'ok' ? 'badge-check' : 'triangle-alert'"></app-icon>
+            <div>
+              <b>{{ res.statut === 'ok' ? 'Analyse fiable' : 'Profil à vérifier' }}</b>
+              <ul class="verif-list" *ngIf="res.raisonsVerification.length">
+                <li *ngFor="let r of res.raisonsVerification">{{ r }}</li>
+              </ul>
+            </div>
+          </div>
+          <p class="alert alert-info" *ngIf="res.moteur === 'historique'">
+            <app-icon name="history"></app-icon>
+            <span>Analyse historique enregistrée avec l'ancien moteur d'analyse. Cliquez sur « Mettre à jour » pour obtenir une analyse par Gemini.</span>
+          </p>
+          <div class="profile-head">
+            <div class="ai-profile">
+              <p class="eyebrow-sm"><app-icon name="id-card"></app-icon> {{ res.moteur === 'gemini' ? 'Profil issu de l\'analyse' : 'Profil (analyse historique)' }}</p>
+              <p>{{ res.profil }}</p>
+              <p class="synthese" *ngIf="res.synthese"><app-icon name="compass"></app-icon> {{ res.synthese }}</p>
+            </div>
+            <div class="mini-kpis">
+              <div><small>Domaine</small><b>{{ pd.domainePrincipal || '—' }}</b></div>
+              <div><small>Niveau</small><b>{{ pd.niveau || '—' }}</b></div>
+              <div><small>Expérience</small><b>{{ pd.anneesExperience }} an(s)</b></div>
+              <div><small>Compétences</small><b>{{ pd.competences.length }}</b></div>
+            </div>
+          </div>
+
+          <div class="ai-grid" *ngIf="radar() || barres()">
+            <div class="chart-card" *ngIf="radar() as cfg">
+              <h4><app-icon name="target"></app-icon> Carte des compétences</h4>
+              <p class="chart-sub">{{ res.moteur === 'gemini' ? 'Niveaux estimés par Gemini à partir des éléments du CV' : 'Niveaux enregistrés lors de l\'analyse historique' }}</p>
+              <div class="chart-box"><app-chart [config]="cfg"></app-chart></div>
+            </div>
+            <div class="chart-card" *ngIf="barres() as cfg">
+              <h4><app-icon name="chart-no-axes-combined"></app-icon> Compatibilité par sujet</h4>
+              <p class="chart-sub">{{ res.moteur === 'gemini' ? 'Méthode : ' + (res.methodeScore?.formule || '—') : 'Scores enregistrés lors de l\'analyse historique' }}</p>
+              <div class="chart-box"><app-chart [config]="cfg"></app-chart></div>
+            </div>
+          </div>
+
+          <button type="button" class="toggle-details" (click)="profilOuvert.set(!profilOuvert())" [attr.aria-expanded]="profilOuvert()">
+            <app-icon [name]="profilOuvert() ? 'chevron-up' : 'chevron-down'"></app-icon>
+            {{ profilOuvert() ? 'Masquer le profil détaillé' : 'Voir le profil détaillé (compétences, expériences, formations)' }}
+          </button>
+          <div class="profile-details" *ngIf="profilOuvert()">
+            <div class="pd-col">
+              <h5><app-icon name="cpu"></app-icon> Compétences techniques</h5>
+              <ul class="skill-bars">
+                <li *ngFor="let c of pd.competences">
+                  <div class="sb-top"><b>{{ c.nom }}</b><span>{{ c.niveau }}</span></div>
+                  <div class="sb-track"><span [style.width.%]="c.niveau"></span></div>
+                  <small>{{ c.preuve }}</small>
+                </li>
+              </ul>
+            </div>
+            <div class="pd-col">
+              <h5><app-icon name="briefcase-business"></app-icon> Expériences</h5>
+              <ul class="timeline" *ngIf="pd.experiences.length; else rien">
+                <li *ngFor="let e of pd.experiences">
+                  <b>{{ e.intitule }}</b>
+                  <span>{{ e.organisation }}<ng-container *ngIf="e.periode"> · {{ e.periode }}</ng-container></span>
+                  <small>{{ e.description }}</small>
+                </li>
+              </ul>
+              <h5><app-icon name="graduation-cap"></app-icon> Formations</h5>
+              <ul class="timeline" *ngIf="pd.formations.length; else rien">
+                <li *ngFor="let f of pd.formations">
+                  <b>{{ f.diplome }}</b><span>{{ f.etablissement }}<ng-container *ngIf="f.periode"> · {{ f.periode }}</ng-container></span>
+                </li>
+              </ul>
+              <ng-template #rien><p class="field-hint">Non renseigné dans le CV.</p></ng-template>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================ Recommandations ============================ -->
+        <h4 class="reco-heading"><app-icon name="trophy"></app-icon> Top {{ cartes().length }} des sujets recommandés</h4>
+        <div class="reco-list" *ngIf="cartes().length > 0; else aucuneReco">
+          <article class="reco-card" *ngFor="let c of cartes(); let i = index" [class.top]="i === 0">
+            <div class="reco-rank" [style.--p]="c.score" [ngClass]="'s-' + niveauClasse(c.score)" [attr.aria-label]="'Compatibilité ' + c.score + ' %'">
+              <span>{{ c.score }}<small>%</small></span>
+            </div>
+            <div class="reco-main">
+              <h5 class="reco-title">
+                {{ c.sujetTitre }}
+                <span class="reco-best" *ngIf="i === 0 && c.score > 0">Meilleur choix</span>
+                <span class="reco-level" [ngClass]="'s-' + niveauClasse(c.score)">{{ libelleScore(c.score) }}</span>
+              </h5>
+              <p class="reco-reason">{{ c.raison }}</p>
+              <div class="reco-skills">
+                <div *ngIf="c.competencesCommunes.length">
+                  <small><app-icon name="circle-check-big"></app-icon> Compétences communes</small>
+                  <div class="chips"><span class="chip chip-ok" *ngFor="let k of c.competencesCommunes">{{ k }}</span></div>
+                </div>
+                <div *ngIf="c.competencesManquantes.length">
+                  <small><app-icon name="circle-plus"></app-icon> Compétences manquantes (à développer pendant le stage)</small>
+                  <div class="chips"><span class="chip chip-miss" *ngFor="let k of c.competencesManquantes">{{ k }}</span></div>
+                </div>
+              </div>
+              <p class="reco-req" *ngIf="c.exigences.length"><b>Compétences exigées par le sujet :</b> {{ c.exigences.join(', ') }}
+                <ng-container *ngIf="c.detailsScore?.domainesSujet?.length"> · <b>Domaine :</b> {{ c.detailsScore!.domainesSujet!.join(' / ') }}</ng-container>
+              </p>
+              <p class="reco-req" *ngIf="c.detailsScore as d"><app-icon name="calculator"></app-icon> {{ formule(d, c.score) }}</p>
+            </div>
+            <div class="reco-action">
+              <ng-container [ngSwitch]="c.etat">
+                <ng-container *ngSwitchCase="'disponible'">
+                  <button type="button" class="btn btn-sm" *ngIf="peutAssigner && stagiaire()?.statut === 'accepte'" (click)="attribuer(c)"><app-icon name="check"></app-icon> Attribuer</button>
+                  <span class="etat etat-libre" *ngIf="!peutAssigner || stagiaire()?.statut !== 'accepte'"><app-icon name="lock-open"></app-icon> Disponible</span>
+                </ng-container>
+                <span class="etat etat-ici" *ngSwitchCase="'attribue_ici'"><app-icon name="badge-check"></app-icon> Attribué</span>
+                <span class="etat etat-pris" *ngSwitchCase="'attribue_ailleurs'"><app-icon name="lock"></app-icon> Déjà attribué</span>
+                <span class="etat etat-pris" *ngSwitchDefault><app-icon name="trash-2"></app-icon> Sujet supprimé</span>
+              </ng-container>
+            </div>
+          </article>
+        </div>
+        <ng-template #aucuneReco>
+          <p class="field-hint"><app-icon name="inbox"></app-icon> Aucun sujet recommandé pour cette analyse.</p>
+        </ng-template>
+
+        <div class="ai-foot">
+          <p class="ai-note">
+            <app-icon name="shield-check"></app-icon>
+            <span *ngIf="res.moteur === 'gemini'; else noteHistorique">
+              Analyse réalisée par {{ res.modele.replace('gemini:', 'Google ') }} à partir du CV anonymisé. {{ res.methodeScore?.description }}
+              Les recommandations sont indicatives : l'attribution d'un sujet reste une décision de l'administrateur.
+            </span>
+            <ng-template #noteHistorique>
+              <span>Analyse historique ({{ res.moteur === 'cnn' ? 'ancien modèle CNN' : 'ancien moteur' }}), conservée telle qu'elle a été enregistrée. Les recommandations sont indicatives : l'attribution d'un sujet reste une décision de l'administrateur.</span>
+            </ng-template>
+          </p>
+          <button type="button" class="btn-link" (click)="analyser(true)" [disabled]="analyseEnCours() || !aUnCv()">
+            <app-icon name="rotate-cw"></app-icon> Réanalyser entièrement le CV
+          </button>
+        </div>
+      </ng-container>
+    </ng-container>
+  </div>
+</section>

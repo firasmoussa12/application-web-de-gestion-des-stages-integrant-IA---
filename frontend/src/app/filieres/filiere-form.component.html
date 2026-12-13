@@ -1,0 +1,35 @@
+<div class="page page-narrow">
+  <div class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Fil d'Ariane"><a routerLink="/filieres">Filières</a><app-icon name="chevron-right"></app-icon> {{ isEdition ? 'Modifier' : 'Ajouter' }}</nav>
+      <h1>{{ isEdition ? 'Modifier la filière' : 'Ajouter une filière' }}</h1>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="introuvable">
+    <div class="card-body empty-state"><app-icon name="circle-help"></app-icon> Filière introuvable. <p><a routerLink="/filieres">Retour à la liste</a></p></div>
+  </div>
+
+  <form class="card" (ngSubmit)="onSubmit()" novalidate *ngIf="!introuvable">
+    <div class="card-body form">
+      <div class="field" [class.invalid]="soumis && !nom.trim()">
+        <label for="nom">Nom de la filière <span class="req">*</span></label>
+        <input id="nom" type="text" name="nom" [(ngModel)]="nom" required maxlength="150" placeholder="Ex : Génie Informatique" />
+      </div>
+      <div class="field" [class.invalid]="soumis && !niveau">
+        <label for="niveau">Niveau <span class="req">*</span></label>
+        <select id="niveau" name="niveau" [(ngModel)]="niveau" required>
+          <option value="" disabled>Choisir un niveau</option>
+          <option *ngFor="let n of niveaux" [value]="n">{{ n }}</option>
+        </select>
+      </div>
+      <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+    </div>
+    <div class="card-footer">
+      <a routerLink="/filieres" class="btn-secondary">Annuler</a>
+      <button type="submit" class="btn" [disabled]="enregistrement">
+        <app-icon [name]="enregistrement ? 'loader-circle spin' : 'check'"></app-icon> Enregistrer
+      </button>
+    </div>
+  </form>
+</div>

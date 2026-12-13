@@ -1,0 +1,122 @@
+<div class="auth-page">
+  <!-- Demande envoyée -->
+  <div class="auth-layout single" *ngIf="demandeEnvoyee">
+    <div class="auth-card auth-success">
+      <a class="auth-mobile-brand" routerLink="/" aria-label="Accueil"><app-logo></app-logo></a>
+      <span class="icon-circle"><app-icon name="check"></app-icon></span>
+      <div class="auth-head">
+        <h1>Demande envoyée</h1>
+        <p>Votre demande d'inscription est <b>en attente de validation</b> par l'administrateur, qui choisira aussi votre
+          encadreur et votre sujet de stage. Vous pourrez vous connecter dès qu'elle sera acceptée.</p>
+      </div>
+      <a routerLink="/login" class="btn btn-block"><app-icon name="arrow-left"></app-icon> Retour à la connexion</a>
+    </div>
+  </div>
+
+  <div class="auth-layout" *ngIf="!demandeEnvoyee">
+    <aside class="auth-aside">
+      <app-logo class="logo-on-dark" sousTitre="Plateforme de suivi des stages"></app-logo>
+      <div>
+        <h2>Déposez votre candidature de stage</h2>
+        <p>Après validation, votre CV peut être analysé pour vous proposer les sujets les plus adaptés à votre profil.</p>
+      </div>
+      <ol class="auth-steps">
+        <li>Vous envoyez votre demande et votre CV</li>
+        <li>L'administrateur valide votre inscription</li>
+        <li>Vous accédez à votre espace et à vos recommandations</li>
+      </ol>
+    </aside>
+
+    <form class="auth-card" (ngSubmit)="onSubmit()" novalidate>
+      <div class="auth-head">
+        <h1>Demande d'inscription</h1>
+        <p>Les champs marqués <span class="req">*</span> sont obligatoires.</p>
+      </div>
+
+      <div class="form">
+        <div class="form-grid">
+          <div class="field" [class.invalid]="soumis && !prenom.trim()">
+            <label for="prenom">Prénom <span class="req">*</span></label>
+            <input id="prenom" type="text" name="prenom" autocomplete="given-name" [(ngModel)]="prenom" required maxlength="100" />
+          </div>
+          <div class="field" [class.invalid]="soumis && !nom.trim()">
+            <label for="nom">Nom <span class="req">*</span></label>
+            <input id="nom" type="text" name="nom" autocomplete="family-name" [(ngModel)]="nom" required maxlength="100" />
+          </div>
+        </div>
+
+        <div class="field" [class.invalid]="soumis && filiereId === null">
+          <label for="filiere">Filière <span class="req">*</span></label>
+          <select id="filiere" name="filiere" [(ngModel)]="filiereId" required>
+            <option [ngValue]="null" disabled>Choisir une filière</option>
+            <option *ngFor="let f of data.filieres()" [ngValue]="f.id">{{ f.nom }} — {{ f.niveau }}</option>
+          </select>
+        </div>
+
+        <div class="field" [class.invalid]="soumis && !emailOk">
+          <label for="email">Adresse email <span class="req">*</span></label>
+          <input id="email" type="email" name="email" autocomplete="email" [(ngModel)]="email" placeholder="prenom.nom@email.com" required maxlength="100" />
+          <span class="field-hint">Elle servira d'identifiant de connexion.</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field" [class.invalid]="soumis && !!erreurPwd">
+            <label for="password">Mot de passe <span class="req">*</span></label>
+            <div class="input-pwd">
+              <input id="password" [type]="afficherMotDePasse ? 'text' : 'password'" name="password" autocomplete="new-password"
+                     [(ngModel)]="password" maxlength="128" required />
+              <button type="button" class="pwd-eye" (click)="afficherMotDePasse = !afficherMotDePasse"
+                      [attr.aria-label]="afficherMotDePasse ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+                <app-icon [name]="afficherMotDePasse ? 'eye-off' : 'eye'"></app-icon>
+              </button>
+            </div>
+          </div>
+          <div class="field" [class.invalid]="soumis && password !== passwordConfirmation">
+            <label for="password2">Confirmation <span class="req">*</span></label>
+            <input id="password2" [type]="afficherMotDePasse ? 'text' : 'password'" name="password2" autocomplete="new-password"
+                   [(ngModel)]="passwordConfirmation" maxlength="128" required />
+          </div>
+          <div class="span-2 field">
+            <div class="pwd-meter" [attr.data-force]="password ? force : 0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <span class="field-hint">8 caractères minimum, avec au moins une lettre et un chiffre.</span>
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label"><app-icon name="lock-keyhole"></app-icon> Question de sécurité <span class="req">*</span></legend>
+          <span class="field-hint">Elle vous permettra de récupérer votre mot de passe en cas d'oubli.</span>
+          <div class="field" [class.invalid]="soumis && !question">
+            <label for="question">Question <span class="req">*</span></label>
+            <select id="question" name="question" [(ngModel)]="question" required>
+              <option value="" disabled>Choisir une question</option>
+              <option *ngFor="let q of questions" [value]="q">{{ q }}</option>
+            </select>
+          </div>
+          <div class="field" [class.invalid]="soumis && !reponseOk">
+            <label for="reponse">Réponse <span class="req">*</span></label>
+            <input id="reponse" type="text" name="reponse" [(ngModel)]="reponse" autocomplete="off"
+                   maxlength="100" required placeholder="Votre réponse" />
+            <span class="field-hint">2 caractères minimum · majuscules et accents ne sont pas pris en compte.</span>
+          </div>
+        </fieldset>
+
+        <div class="field" [class.invalid]="soumis && !cvFile">
+          <span class="label">CV <span class="req">*</span></span>
+          <app-file-drop accept=".pdf,.docx,.doc" [maxMo]="5" libelle="Déposer mon CV" icone="file-up"
+                         (fichierChange)="cvFile = $event"></app-file-drop>
+          <span class="field-hint" *ngIf="!(soumis && !cvFile)"><app-icon name="lock"></app-icon> Stocké de façon privée. PDF ou DOCX conseillé pour l'analyse automatique.</span>
+          <span class="field-error" *ngIf="soumis && !cvFile"><app-icon name="circle-alert"></app-icon> Le CV est obligatoire.</span>
+        </div>
+
+        <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+
+        <button type="submit" class="btn btn-lg btn-block" [disabled]="chargement">
+          <app-icon [name]="chargement ? 'loader-circle spin' : 'send'"></app-icon>
+          {{ chargement ? 'Envoi…' : 'Envoyer ma demande' }}
+        </button>
+      </div>
+
+      <p class="auth-foot">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
+    </form>
+  </div>
+</div>

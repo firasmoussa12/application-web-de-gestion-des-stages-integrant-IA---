@@ -1,0 +1,108 @@
+<div class="page page-narrow">
+  <div class="page-header">
+    <div>
+      <h1>Mon compte</h1>
+      <p class="page-sub">Connecté en tant que <b>{{ auth.currentUser() }}</b>. Chaque modification demande votre mot de passe actuel.</p>
+    </div>
+  </div>
+
+  <p class="alert alert-error mb" *ngIf="erreurChargement()"><app-icon name="circle-alert"></app-icon><span>{{ erreurChargement() }}</span></p>
+
+  <div class="stack">
+    <form class="card" *ngIf="auth.role() !== 'admin' && profil" #fp="ngForm" (ngSubmit)="enregistrerProfil()" novalidate>
+      <div class="card-header"><h2><app-icon name="id-card"></app-icon> Mon profil</h2></div>
+      <div class="card-body form">
+        <div class="profile-mini">
+          <span class="avatar avatar-lg">{{ (profil.prenom?.[0] || '') + (profil.nom?.[0] || '') }}</span>
+          <div><b>{{ profil.prenom }} {{ profil.nom }}</b><small class="muted">{{ profil.email }} · {{ auth.libelleRole() }}</small></div>
+        </div>
+        <ng-container *ngIf="auth.role() === 'encadreur'">
+          <div class="field"><label for="p-fonction">Fonction</label><input id="p-fonction" name="fonction" [(ngModel)]="profilForm.fonction" maxlength="150" required></div>
+          <div class="form-grid">
+            <div class="field"><label for="p-spec">Spécialité</label><input id="p-spec" name="specialite" [(ngModel)]="profilForm.specialite" maxlength="150"></div>
+            <div class="field"><label for="p-bureau">Bureau / site</label><input id="p-bureau" name="bureau" [(ngModel)]="profilForm.bureau" maxlength="150"></div>
+          </div>
+        </ng-container>
+        <div class="field"><label for="p-tel">Téléphone professionnel</label><input id="p-tel" type="tel" name="telephone" [(ngModel)]="profilForm.telephone" maxlength="30" placeholder="+216 20 000 000"></div>
+        <p class="field-hint">Nom, prénom et email sont gérés par l'administrateur.</p>
+        <p class="alert alert-error" *ngIf="erreurProfil" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ erreurProfil }}</span></p>
+      </div>
+      <div class="card-footer"><button type="submit" class="btn" [disabled]="enregistrementProfil"><app-icon name="check"></app-icon> Enregistrer le profil</button></div>
+    </form>
+
+    <form class="card" #fm="ngForm" (ngSubmit)="changerMotDePasse(fm)" novalidate>
+      <div class="card-header">
+        <h2><app-icon name="lock"></app-icon> Mot de passe</h2>
+      </div>
+      <div class="card-body form">
+        <div class="field" [class.invalid]="fm.submitted && !actuel">
+          <label for="actuel">Mot de passe actuel</label>
+          <input id="actuel" name="actuel" type="password" autocomplete="current-password" [(ngModel)]="actuel" required maxlength="128" />
+          <span class="field-error" *ngIf="fm.submitted && !actuel">Saisissez votre mot de passe actuel.</span>
+        </div>
+        <div class="form-grid">
+          <div class="field" [class.invalid]="(nC.touched || fm.submitted) && !!erreurNouveau">
+            <label for="nouveau">Nouveau mot de passe</label>
+            <input id="nouveau" name="nouveau" type="password" autocomplete="new-password" [(ngModel)]="nouveau" #nC="ngModel" required maxlength="128" />
+            <span class="field-error" *ngIf="(nC.touched || fm.submitted) && erreurNouveau">{{ erreurNouveau }}</span>
+            <span class="field-hint" *ngIf="!((nC.touched || fm.submitted) && erreurNouveau)">8 caractères minimum, avec une lettre et un chiffre.</span>
+          </div>
+          <div class="field" [class.invalid]="(cC.touched || fm.submitted) && nouveau !== confirmation">
+            <label for="confirmation">Confirmation</label>
+            <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" [(ngModel)]="confirmation" #cC="ngModel" required maxlength="128" />
+            <span class="field-error" *ngIf="(cC.touched || fm.submitted) && nouveau !== confirmation">Les deux mots de passe ne correspondent pas.</span>
+          </div>
+        </div>
+        <p class="alert alert-error" *ngIf="erreurMdpServeur" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ erreurMdpServeur }}</span></p>
+      </div>
+      <div class="card-footer">
+        <button type="submit" class="btn" [disabled]="enregistrementMdp">
+          <app-icon [name]="enregistrementMdp ? 'loader-circle spin' : 'check'"></app-icon> Changer le mot de passe
+        </button>
+      </div>
+    </form>
+
+    <form class="card" *ngIf="auth.role() !== 'admin'" #fq="ngForm" (ngSubmit)="changerQuestion(fq)" novalidate>
+      <div class="card-header">
+        <h2><app-icon name="badge-question-mark"></app-icon> Question de sécurité</h2>
+        <span class="badge" [ngClass]="questionActuelle() ? 'badge-success' : 'badge-warning'">{{ questionActuelle() ? 'Définie' : 'Non définie' }}</span>
+        <p class="card-sub">Elle permet de récupérer votre compte sans email depuis « Mot de passe oublié ».</p>
+      </div>
+      <div class="card-body form">
+        <div class="field" [class.invalid]="fq.submitted && !question">
+          <label for="question">Question</label>
+          <select id="question" name="question" [(ngModel)]="question" required>
+            <option value="" disabled>Choisir une question</option>
+            <option *ngFor="let q of questions()" [value]="q">{{ q }}</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="field" [class.invalid]="(rC.touched || fq.submitted) && reponse.trim().length < 2">
+            <label for="reponse">{{ questionActuelle() ? 'Nouvelle réponse' : 'Réponse' }}</label>
+            <input id="reponse" name="reponse" autocomplete="off" [(ngModel)]="reponse" #rC="ngModel" required maxlength="100" />
+            <span class="field-error" *ngIf="(rC.touched || fq.submitted) && reponse.trim().length < 2">2 caractères minimum.</span>
+            <span class="field-hint" *ngIf="!((rC.touched || fq.submitted) && reponse.trim().length < 2)">Majuscules et accents ne sont pas pris en compte.</span>
+          </div>
+          <div class="field" [class.invalid]="fq.submitted && !motDePasseQ">
+            <label for="mdpq">Mot de passe actuel</label>
+            <input id="mdpq" name="mdpq" type="password" autocomplete="current-password" [(ngModel)]="motDePasseQ" required maxlength="128" />
+          </div>
+        </div>
+        <p class="alert alert-error" *ngIf="erreurQServeur" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ erreurQServeur }}</span></p>
+      </div>
+      <div class="card-footer">
+        <button type="submit" class="btn" [disabled]="enregistrementQ">
+          <app-icon [name]="enregistrementQ ? 'loader-circle spin' : 'check'"></app-icon> Enregistrer la question
+        </button>
+      </div>
+    </form>
+
+    <section class="card" *ngIf="auth.role() === 'admin'">
+      <div class="card-header"><h2><app-icon name="info"></app-icon> Récupération du compte administrateur</h2></div>
+      <div class="card-body">
+        <p class="field-hint">En cas d'oubli, le mot de passe administrateur se réinitialise sur le serveur, dans le dossier <code>backend</code> :
+          <code>php creer_admin.php admin</code></p>
+      </div>
+    </section>
+  </div>
+</div>

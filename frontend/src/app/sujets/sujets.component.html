@@ -1,0 +1,65 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Sujets de stage</h1>
+      <p class="page-sub">{{ data.sujets().length }} sujet(s) · {{ data.getSujetsDisponibles().length }} disponible(s) pour les recommandations</p>
+    </div>
+    <a class="btn" routerLink="/sujets/ajouter"><app-icon name="plus"></app-icon> Ajouter un sujet</a>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="segmented" role="tablist" aria-label="Filtrer">
+        <button type="button" role="tab" [class.active]="filtre() === 'tous'" (click)="filtre.set('tous')">Tous</button>
+        <button type="button" role="tab" [class.active]="filtre() === 'libres'" (click)="filtre.set('libres')">Disponibles</button>
+        <button type="button" role="tab" [class.active]="filtre() === 'attribues'" (click)="filtre.set('attribues')">Attribués</button>
+        <button type="button" role="tab" [class.active]="filtre() === 'proposes'" (click)="filtre.set('proposes')">Propositions <span class="count">{{ nbProposes() }}</span></button>
+      </div>
+      <div class="search">
+        <app-icon name="search"></app-icon>
+        <input type="search" placeholder="Titre, description, filière…" aria-label="Rechercher un sujet"
+               [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Sujet</th><th>Filière</th><th>Attribué à</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of liste()">
+            <td>
+              <b>{{ s.titre }}</b>
+              <div class="small muted cell-clip" *ngIf="s.description" [title]="s.description">{{ s.description }}</div>
+              <div class="small" *ngIf="s.proposeParNom"><app-icon name="id-card"></app-icon> Proposé par {{ s.proposeParNom }}
+                <span class="badge" [ngClass]="s.statutValidation === 'propose' ? 'badge-warning' : s.statutValidation === 'refuse' ? 'badge-danger' : 'badge-success'">{{ s.statutValidation === 'propose' ? 'À valider' : s.statutValidation === 'refuse' ? 'Refusé' : 'Approuvé' }}</span></div>
+              <div class="refus-box" *ngIf="refus() === s.id">
+                <input [(ngModel)]="motif" name="motif" placeholder="Motif du refus (transmis à l'encadreur)" maxlength="500" aria-label="Motif du refus">
+                <button type="button" class="btn-danger btn-sm" (click)="refuser(s.id)" [disabled]="!motif.trim()">Confirmer le refus</button>
+                <button type="button" class="btn-ghost btn-sm" (click)="refus.set(null)">Annuler</button>
+              </div>
+            </td>
+            <td>{{ s.filiereId !== null ? data.getFiliereNom(s.filiereId) : 'Toutes filières' }}</td>
+            <td>
+              <a *ngIf="s.stagiaireId !== null; else libre" [routerLink]="['/stagiaires', s.stagiaireId, 'encadreurs']">{{ nomStagiaire(s.stagiaireId) }}</a>
+              <ng-template #libre><span class="badge" [ngClass]="s.statutValidation === 'approuve' || !s.statutValidation ? 'badge-info' : ''">{{ s.statutValidation === 'approuve' || !s.statutValidation ? 'Disponible' : 'Non publié' }}</span></ng-template>
+            </td>
+            <td class="col-actions">
+              <div class="table-actions">
+                <ng-container *ngIf="s.statutValidation === 'propose'">
+                  <button type="button" class="btn-success btn-sm" (click)="approuver(s.id)"><app-icon name="check"></app-icon> Approuver</button>
+                  <button type="button" class="btn-danger btn-sm" (click)="refus.set(s.id); motif = ''"><app-icon name="x"></app-icon> Refuser</button>
+                </ng-container>
+                <a class="btn-icon" [routerLink]="['/sujets/modifier', s.id]" title="Modifier" aria-label="Modifier"><app-icon name="pencil"></app-icon></a>
+                <button type="button" class="btn-icon danger" (click)="supprimer(s.id)" title="Supprimer" aria-label="Supprimer"><app-icon name="trash-2"></app-icon></button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="liste().length === 0">
+            <td colspan="4" class="empty-state"><app-icon name="book"></app-icon> Aucun sujet{{ recherche() ? ' ne correspond à la recherche' : '' }}.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

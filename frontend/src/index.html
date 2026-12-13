@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Gestion des stages</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Plateforme de gestion des stagiaires : candidatures, encadrement, sujets, livrables et recommandation de sujets à partir du CV.">
+  <meta name="theme-color" content="#f8fafc">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- Applique le thème avant l'affichage pour éviter un flash de couleur -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('stage-theme');
+        var dark = t === 'dark' || ((!t || t === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+  <noscript>Cette application nécessite JavaScript.</noscript>
+</body>
+</html>

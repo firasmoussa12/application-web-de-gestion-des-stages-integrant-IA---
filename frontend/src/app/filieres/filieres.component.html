@@ -1,0 +1,36 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Filières</h1>
+      <p class="page-sub">Les filières sont proposées aux candidats lors de l'inscription.</p>
+    </div>
+    <a class="btn" routerLink="/filieres/ajouter"><app-icon name="plus"></app-icon> Ajouter une filière</a>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Filière</th><th>Niveau</th><th class="num">Stagiaires</th><th class="num">Sujets</th><th class="col-actions"><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of data.filieres()">
+            <td class="strong">{{ f.nom }}</td>
+            <td>{{ f.niveau }}</td>
+            <td class="num">{{ data.nbStagiairesFiliere(f.id) }}</td>
+            <td class="num">{{ nbSujets(f.id) }}</td>
+            <td class="col-actions">
+              <div class="table-actions">
+                <a class="btn-icon" [routerLink]="['/filieres/modifier', f.id]" title="Modifier" aria-label="Modifier"><app-icon name="pencil"></app-icon></a>
+                <button type="button" class="btn-icon danger" (click)="supprimer(f.id)" title="Supprimer" aria-label="Supprimer"><app-icon name="trash-2"></app-icon></button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="data.filieres().length === 0">
+            <td colspan="5" class="empty-state"><app-icon name="graduation-cap"></app-icon> Aucune filière pour le moment.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

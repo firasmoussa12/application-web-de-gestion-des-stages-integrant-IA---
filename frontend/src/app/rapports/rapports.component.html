@@ -1,0 +1,52 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Livrables de stage</h1>
+      <p class="page-sub">Suivi des rapports et projets déposés par les stagiaires acceptés.</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="exporter()" [disabled]="acceptes().length === 0"><app-icon name="download"></app-icon> Exporter en CSV</button>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat"><span class="stat-icon"><app-icon name="users"></app-icon></span>
+      <div><div class="stat-label">Stagiaires acceptés</div><div class="stat-value">{{ acceptes().length }}</div></div></div>
+    <div class="stat"><span class="stat-icon neutral"><app-icon name="file-text"></app-icon></span>
+      <div><div class="stat-label">Rapports déposés</div><div class="stat-value">{{ nbRapports() }}</div><div class="stat-sub">{{ pct(nbRapports()) }} % des stagiaires</div></div></div>
+    <div class="stat"><span class="stat-icon neutral"><app-icon name="file-archive"></app-icon></span>
+      <div><div class="stat-label">Projets déposés</div><div class="stat-value">{{ nbProjets() }}</div><div class="stat-sub">{{ pct(nbProjets()) }} % des stagiaires</div></div></div>
+    <div class="stat"><span class="stat-icon success"><app-icon name="check-check"></app-icon></span>
+      <div><div class="stat-label">Dossiers complets</div><div class="stat-value">{{ nbComplets() }}</div><div class="stat-sub">{{ pct(nbComplets()) }} % des stagiaires</div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="segmented" role="tablist" aria-label="Filtrer">
+        <button type="button" role="tab" [class.active]="filtre() === 'tous'" (click)="filtre.set('tous')">Tous</button>
+        <button type="button" role="tab" [class.active]="filtre() === 'complet'" (click)="filtre.set('complet')">Complets</button>
+        <button type="button" role="tab" [class.active]="filtre() === 'incomplet'" (click)="filtre.set('incomplet')">Incomplets</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Stagiaire</th><th>Filière</th><th>Rapport</th><th>Projet (.zip)</th><th>CV</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let s of liste()">
+            <td>
+              <div class="cell-user">
+                <span class="avatar">{{ initiales(s) }}</span>
+                <div><b>{{ s.prenom }} {{ s.nom }}</b><small>{{ s.email }}</small></div>
+              </div>
+            </td>
+            <td>{{ data.getFiliereNom(s.filiereId) }}</td>
+            <td><a *ngIf="s.rapport; else non" [href]="data.fichierUrl(s.id, 'rapport')" target="_blank" rel="noopener" class="file-link"><app-icon name="file-text"></app-icon> Ouvrir</a></td>
+            <td><a *ngIf="s.projetZip; else non" [href]="data.fichierUrl(s.id, 'projet', true)" class="file-link"><app-icon name="download"></app-icon> Télécharger</a></td>
+            <td><a *ngIf="s.cv; else non" [href]="data.fichierUrl(s.id, 'cv')" target="_blank" rel="noopener" class="file-link"><app-icon name="file-user"></app-icon> Voir</a></td>
+          </tr>
+          <tr *ngIf="liste().length === 0"><td colspan="5" class="empty-state"><app-icon name="folder-open"></app-icon> Aucun stagiaire dans cette catégorie.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<ng-template #non><span class="badge">Non déposé</span></ng-template>

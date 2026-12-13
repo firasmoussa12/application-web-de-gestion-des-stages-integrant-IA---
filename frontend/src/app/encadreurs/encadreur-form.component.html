@@ -1,0 +1,72 @@
+<div class="page page-narrow">
+  <div class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Fil d'Ariane"><a routerLink="/encadreurs">Encadreurs</a><app-icon name="chevron-right"></app-icon> {{ isEdition ? 'Modifier' : 'Ajouter' }}</nav>
+      <h1>{{ isEdition ? 'Modifier l\'encadreur' : 'Créer un compte encadreur' }}</h1>
+      <p class="page-sub" *ngIf="!isEdition">L'encadreur recevra un lien unique pour définir lui-même son mot de passe initial.</p>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="introuvable">
+    <div class="card-body empty-state"><app-icon name="circle-help"></app-icon> Encadreur introuvable. <p><a routerLink="/encadreurs">Retour à la liste</a></p></div>
+  </div>
+
+  <section class="card activation-card" *ngIf="activation">
+    <div class="card-body stack-sm">
+      <span class="icon-circle"><app-icon name="user-check"></app-icon></span>
+      <h2>Compte créé pour {{ prenom }} {{ nom }}</h2>
+      <p>Transmettez ce lien d'activation à l'encadreur (usage unique, valable {{ activation.expireDans }}). Il y définira son mot de passe et sa question de sécurité ; il pourra ensuite se connecter avec <b>{{ email }}</b>.</p>
+      <div class="copy-box"><input readonly [value]="activation.lien" aria-label="Lien d'activation" (focus)="$any($event.target).select()"><button type="button" class="btn btn-sm" (click)="copier()"><app-icon name="clipboard"></app-icon> Copier</button></div>
+      <p class="alert alert-success" *ngIf="activation.emailEnvoye"><app-icon name="mail-check"></app-icon> Le lien a aussi été envoyé par email.</p>
+      <div class="form-actions"><a class="btn" routerLink="/affectations"><app-icon name="network"></app-icon> Affecter des stagiaires</a><a class="btn-secondary" routerLink="/encadreurs">Retour à la liste</a></div>
+    </div>
+  </section>
+
+  <form class="card" (ngSubmit)="onSubmit()" novalidate *ngIf="!introuvable && !activation">
+    <div class="card-body form">
+      <div class="form-grid">
+        <div class="field" [class.invalid]="soumis && !prenom.trim()">
+          <label for="prenom">Prénom <span class="req">*</span></label>
+          <input id="prenom" type="text" name="prenom" [(ngModel)]="prenom" required maxlength="100" />
+        </div>
+        <div class="field" [class.invalid]="soumis && !nom.trim()">
+          <label for="nom">Nom <span class="req">*</span></label>
+          <input id="nom" type="text" name="nom" [(ngModel)]="nom" required maxlength="100" />
+        </div>
+        <div class="field span-2" [class.invalid]="soumis && !fonction.trim()">
+          <label for="fonction">Fonction <span class="req">*</span></label>
+          <input id="fonction" type="text" name="fonction" [(ngModel)]="fonction" placeholder="Ex : Ingénieur logiciel, chef de projet…" required maxlength="150" />
+        </div>
+        <div class="field" [class.invalid]="soumis && !emailOk">
+          <label for="email">Email professionnel <span class="req">*</span></label>
+          <input id="email" type="email" name="email" [(ngModel)]="email" maxlength="150" autocomplete="off" />
+          <span class="field-hint">Identifiant de connexion de l'encadreur.</span>
+        </div>
+        <div class="field" [class.invalid]="soumis && !!telephone && !telOk">
+          <label for="telephone">Téléphone <span class="opt">(facultatif)</span></label>
+          <input id="telephone" type="tel" name="telephone" [(ngModel)]="telephone" maxlength="30" placeholder="+216 20 000 000" />
+        </div>
+        <div class="field">
+          <label for="specialite">Spécialité <span class="opt">(facultatif)</span></label>
+          <input id="specialite" type="text" name="specialite" [(ngModel)]="specialite" maxlength="150" placeholder="Développement web, réseaux…" />
+        </div>
+        <div class="field">
+          <label for="bureau">Bureau / site <span class="opt">(facultatif)</span></label>
+          <input id="bureau" type="text" name="bureau" [(ngModel)]="bureau" maxlength="150" />
+        </div>
+        <div class="field">
+          <label for="capacite">Capacité d'encadrement</label>
+          <input id="capacite" type="number" name="capacite" [(ngModel)]="capaciteMax" min="1" max="50" />
+          <span class="field-hint">Nombre maximal de stagiaires suivis simultanément.</span>
+        </div>
+      </div>
+      <p class="alert alert-error" *ngIf="errorMessage" role="alert"><app-icon name="circle-alert"></app-icon><span>{{ errorMessage }}</span></p>
+    </div>
+    <div class="card-footer">
+      <a routerLink="/encadreurs" class="btn-secondary">Annuler</a>
+      <button type="submit" class="btn" [disabled]="enregistrement">
+        <app-icon [name]="enregistrement ? 'loader-circle spin' : 'check'"></app-icon> Enregistrer
+      </button>
+    </div>
+  </form>
+</div>

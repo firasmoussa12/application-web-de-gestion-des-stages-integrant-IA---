@@ -1,0 +1,106 @@
+<div class="landing">
+  <!-- Héros -->
+  <section class="landing-hero">
+    <div class="hero-txt">
+      <span class="kicker"><app-icon name="sparkles"></app-icon> Recommandation de sujets par l'IA Google Gemini</span>
+      <h1>Gérez les stages de votre établissement, de la candidature au rapport final.</h1>
+      <p>Candidatures, validation, encadrement, sujets et livrables réunis sur une seule plateforme — avec une analyse des CV
+        qui propose à chaque stagiaire les sujets les plus adaptés à son profil.</p>
+      <div class="hero-ctas">
+        <ng-container *ngIf="!auth.isLoggedIn(); else connecte">
+          <a class="btn btn-lg" routerLink="/inscription"><app-icon name="send"></app-icon> Déposer ma candidature</a>
+          <a class="btn-secondary btn-lg" routerLink="/login">Se connecter</a>
+        </ng-container>
+        <ng-template #connecte>
+          <a class="btn btn-lg" [routerLink]="espace()"><app-icon name="layout-dashboard"></app-icon> Accéder à mon espace</a>
+        </ng-template>
+      </div>
+      <ul class="hero-trust">
+        <li><app-icon name="shield-check"></app-icon> Données protégées</li>
+        <li><app-icon name="smartphone"></app-icon> Ordinateur, tablette et mobile</li>
+        <li *ngIf="data.filieres().length"><app-icon name="graduation-cap"></app-icon> {{ data.filieres().length }} filière(s) ouvertes</li>
+      </ul>
+    </div>
+
+    <div class="preview" aria-hidden="true">
+      <div class="preview-head">
+        <span class="avatar">SB</span>
+        <div><b>Profil analysé</b><small>Angular · PHP · MySQL · 2 projets</small></div>
+        <span class="ai-tag"><app-icon name="cpu"></app-icon> Gemini</span>
+      </div>
+      <div class="preview-row" *ngFor="let r of apercu">
+        <span class="score-pill" [ngClass]="r.classe">{{ r.score }}%</span>
+        <div class="preview-txt"><b>{{ r.titre }}</b><span class="bar"><i [style.width.%]="r.score"></i></span></div>
+      </div>
+      <p class="preview-foot"><app-icon name="shield-check"></app-icon> Recommandations vérifiées par le serveur, attribution par l'administrateur</p>
+    </div>
+  </section>
+
+  <!-- Fonctionnalités -->
+  <section class="section" id="fonctionnalites">
+    <div class="section-head">
+      <span class="kicker">Fonctionnalités</span>
+      <h2>Tout le parcours de stage, au même endroit</h2>
+    </div>
+    <div class="feat-grid">
+      <article class="feat" *ngFor="let f of fonctionnalites">
+        <span class="feat-ico"><app-icon [name]="f.icone"></app-icon></span>
+        <h3>{{ f.titre }}</h3>
+        <p>{{ f.texte }}</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- IA -->
+  <section class="section" id="ia">
+    <div class="section-head">
+      <span class="kicker">Intelligence artificielle</span>
+      <h2>Comment les sujets sont recommandés</h2>
+      <p>Seul le serveur de l'établissement interroge Gemini : la clé API n'est jamais exposée et les coordonnées du CV (nom, email, téléphone, adresse) sont masquées avant l'envoi.</p>
+    </div>
+    <ol class="flow">
+      <li *ngFor="let e of etapesIa; let i = index">
+        <span class="flow-n">{{ i + 1 }}</span>
+        <h3>{{ e.titre }}</h3>
+        <p>{{ e.texte }}</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Sécurité -->
+  <section class="section split" id="securite">
+    <div>
+      <span class="kicker">Sécurité et confidentialité</span>
+      <h2>Les données des stagiaires restent protégées</h2>
+      <p class="lead">Les informations personnelles sont traitées avec soin à chaque étape, du dépôt du CV à l'analyse.</p>
+    </div>
+    <ul class="sec-list">
+      <li><app-icon name="key-round"></app-icon><div><b>Mots de passe hachés</b><span>Jamais stockés ni renvoyés en clair.</span></div></li>
+      <li><app-icon name="user-lock"></app-icon><div><b>Rôles vérifiés par le serveur</b><span>Chaque API contrôle la session et les droits.</span></div></li>
+      <li><app-icon name="folder-x"></app-icon><div><b>CV privés</b><span>Accessibles uniquement par leur propriétaire et l'administrateur.</span></div></li>
+      <li><app-icon name="eye-off"></app-icon><div><b>Coordonnées masquées</b><span>Email et téléphone retirés avant l'analyse.</span></div></li>
+    </ul>
+  </section>
+
+
+
+  <!-- Filières -->
+  <section class="section" *ngIf="data.filieres().length">
+    <div class="section-head">
+      <span class="kicker">Filières</span>
+      <h2>Filières ouvertes aux candidatures</h2>
+    </div>
+    <div class="fil-list">
+      <span class="fil" *ngFor="let f of data.filieres()"><app-icon name="graduation-cap"></app-icon> {{ f.nom }} <small>{{ f.niveau }}</small></span>
+    </div>
+  </section>
+
+  <!-- Appel final -->
+  <section class="cta" *ngIf="!auth.isLoggedIn()">
+    <div>
+      <h2>Prêt à déposer votre candidature ?</h2>
+      <p>Envoyez votre demande avec votre CV : vos recommandations vous attendront dans votre espace.</p>
+    </div>
+    <a class="btn btn-lg" routerLink="/inscription">Commencer <app-icon name="arrow-right"></app-icon></a>
+  </section>
+</div>

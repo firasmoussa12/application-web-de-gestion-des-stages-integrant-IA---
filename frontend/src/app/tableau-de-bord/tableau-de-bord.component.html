@@ -1,0 +1,218 @@
+<div class="page">
+  <!-- ===== Bienvenue ===== -->
+  <section class="hero">
+    <div>
+      <p class="hero-kicker"><app-icon name="sparkles"></app-icon> {{ aujourdHui | date: 'EEEE d MMMM y' | titlecase }}</p>
+      <h1>{{ salutation }}, {{ auth.currentUser() }}</h1>
+      <p class="hero-sub">
+        Voici l'essentiel des stages aujourd'hui :
+        <ng-container *ngIf="stats() as st; else resumeSimple">
+          {{ st.stagiaires['en_cours'] }} stage(s) en cours, {{ enAttente() }} demande(s) à traiter et {{ st.taches.enRetard }} tâche(s) en retard.
+        </ng-container>
+        <ng-template #resumeSimple>{{ total() }} stagiaire(s) et {{ enAttente() }} demande(s) à traiter.</ng-template>
+      </p>
+      <div class="hero-actions">
+        <a class="btn-light" routerLink="/stagiaires/ajouter"><app-icon name="user-plus"></app-icon> Ajouter un stagiaire</a>
+        <a class="btn-secondary btn-on-dark" routerLink="/sujets/ajouter"><app-icon name="book-plus"></app-icon> Nouveau sujet</a>
+      </div>
+    </div>
+    <div class="hero-ring" *ngIf="stats()?.progressionMoyenne !== null && stats()?.progressionMoyenne !== undefined">
+      <app-progress-ring [valeur]="stats()!.progressionMoyenne!" [taille]="112"></app-progress-ring>
+      <small>Progression moyenne<br />des stages en cours</small>
+    </div>
+  </section>
+
+  <!-- ===== Raccourcis ===== -->
+  <nav class="shortcuts" aria-label="Raccourcis">
+    <a class="shortcut" routerLink="/inscriptions"><app-icon name="inbox"></app-icon><span>Inscriptions<small>Valider les demandes</small></span><b class="count" *ngIf="enAttente() > 0">{{ enAttente() }}</b></a>
+    <a class="shortcut" routerLink="/affectations"><app-icon name="network"></app-icon><span>Affectations<small>Stagiaire ↔ encadreur</small></span></a>
+    <a class="shortcut" routerLink="/sujets"><app-icon name="book-open"></app-icon><span>Sujets<small>Catalogue des stages</small></span><b class="count" *ngIf="(stats()?.sujets?.proposes ?? 0) > 0">{{ stats()?.sujets?.proposes }}</b></a>
+    <a class="shortcut" routerLink="/assistant-ia"><app-icon name="sparkles"></app-icon><span>Analyses IA<small>CV et recommandations</small></span></a>
+    <a class="shortcut" routerLink="/supervision"><app-icon name="chart-no-axes-combined"></app-icon><span>Suivi<small>Avancement des stages</small></span></a>
+    <a class="shortcut" routerLink="/rapports"><app-icon name="folder-open"></app-icon><span>Livrables<small>Rapports et projets</small></span></a>
+  </nav>
+
+  <!-- ===== Indicateurs principaux ===== -->
+  <div class="stat-grid stat-grid-5">
+    <a class="stat" routerLink="/stagiaires">
+      <span class="stat-icon"><app-icon name="graduation-cap"></app-icon></span>
+      <div><div class="stat-label">Étudiants</div><div class="stat-value">{{ total() }}</div><div class="stat-sub">{{ acceptes().length }} accepté(s) · {{ enAttente() }} en attente</div></div>
+    </a>
+    <a class="stat" routerLink="/encadreurs">
+      <span class="stat-icon violet"><app-icon name="users"></app-icon></span>
+      <div><div class="stat-label">Encadreurs</div><div class="stat-value">{{ data.encadreurs().length }}</div><div class="stat-sub">{{ encadreursDisponibles() }} disponible(s)<ng-container *ngIf="stats() as st"> · {{ st.encadreurs.actifs }} actif(s)</ng-container></div></div>
+    </a>
+    <a class="stat" routerLink="/sujets">
+      <span class="stat-icon teal"><app-icon name="book-open"></app-icon></span>
+      <div><div class="stat-label">Sujets de stage</div><div class="stat-value">{{ data.sujets().length }}</div><div class="stat-sub">{{ sujetsDisponibles() }} disponible(s) · {{ sansSujet() }} stagiaire(s) sans sujet</div></div>
+    </a>
+    <a class="stat" routerLink="/supervision" *ngIf="stats() as st">
+      <span class="stat-icon success"><app-icon name="activity"></app-icon></span>
+      <div><div class="stat-label">Stages en cours</div><div class="stat-value">{{ st.stagiaires['en_cours'] }}</div><div class="stat-sub">{{ st.stagiaires['non_demarres'] }} non démarré(s)</div></div>
+    </a>
+    <a class="stat" routerLink="/supervision" *ngIf="stats() as st">
+      <span class="stat-icon neutral"><app-icon name="circle-check-big"></app-icon></span>
+      <div><div class="stat-label">Stages terminés</div><div class="stat-value">{{ st.stagiaires['termines'] }}</div><div class="stat-sub">{{ st.stagiaires['suspendus'] }} suspendu(s)</div></div>
+    </a>
+  </div>
+
+  <app-skeleton *ngIf="chargementStats()" variant="stats" [count]="5"></app-skeleton>
+
+  <!-- ===== Points d'attention ===== -->
+  <a class="alert alert-warn mb pending-link" routerLink="/inscriptions" *ngIf="enAttente() > 0">
+    <app-icon name="inbox"></app-icon>
+    <span><b>{{ enAttente() }} demande(s) d'inscription</b> attendent votre décision.</span>
+    <span class="go">Traiter <app-icon name="arrow-right"></app-icon></span>
+  </a>
+
+  <ng-container *ngIf="stats() as st">
+    <a class="alert alert-info mb pending-link info" routerLink="/sujets" *ngIf="st.sujets.proposes > 0">
+      <app-icon name="lightbulb"></app-icon><span><b>{{ st.sujets.proposes }} sujet(s) proposé(s)</b> par les encadreurs attendent votre validation.</span>
+      <span class="go">Examiner <app-icon name="arrow-right"></app-icon></span>
+    </a>
+
+    <!-- Indicateurs de suivi -->
+    <div class="stat-grid stat-compact">
+      <a class="stat" routerLink="/inscriptions">
+        <span class="stat-icon warning"><app-icon name="hourglass"></app-icon></span>
+        <div><div class="stat-label">Demandes en attente</div><div class="stat-value">{{ enAttente() }}</div></div>
+      </a>
+      <a class="stat" routerLink="/affectations">
+        <span class="stat-icon warning"><app-icon name="network"></app-icon></span>
+        <div><div class="stat-label">Sans encadreur</div><div class="stat-value">{{ st.affectations.stagiairesSansEncadreur }}</div><div class="stat-sub">{{ st.affectations.actives }} affectation(s) active(s)</div></div>
+      </a>
+      <a class="stat" routerLink="/supervision">
+        <span class="stat-icon danger"><app-icon name="alarm-clock"></app-icon></span>
+        <div><div class="stat-label">Tâches en retard</div><div class="stat-value">{{ st.taches.enRetard }}</div><div class="stat-sub">{{ st.taches.terminees }}/{{ st.taches.total }} validées</div></div>
+      </a>
+      <a class="stat" routerLink="/evaluations">
+        <span class="stat-icon success"><app-icon name="award"></app-icon></span>
+        <div><div class="stat-label">Évaluations</div><div class="stat-value">{{ st.evaluations.total }}</div><div class="stat-sub">moyenne {{ st.evaluations.moyenne !== null ? (st.evaluations.moyenne | number: '1.0-2' : 'fr-FR') + '/20' : '—' }}</div></div>
+      </a>
+      <a class="stat" routerLink="/assistant-ia">
+        <span class="stat-icon violet"><app-icon name="sparkles"></app-icon></span>
+        <div><div class="stat-label">CV analysés (IA)</div><div class="stat-value">{{ ia()?.statistiques?.stagiairesAnalyses ?? '—' }}<small> / {{ nbCv() }}</small></div><div class="stat-sub">CV déposés</div></div>
+      </a>
+    </div>
+
+    <!-- Graphiques -->
+    <div class="grid-3 mb">
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="users"></app-icon> Charge des encadreurs</h2><a routerLink="/affectations">Affecter <app-icon name="arrow-right"></app-icon></a></div>
+        <div class="card-body chart-box" *ngIf="st.chargeEncadreurs.length; else aucunEnc"><app-chart [config]="chargeEncadreurs()"></app-chart></div>
+        <ng-template #aucunEnc><app-empty-state icon="users" titre="Aucun encadreur" texte="Ajoutez un encadreur pour suivre sa charge." [compact]="true"></app-empty-state></ng-template>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="chart-pie"></app-icon> Statut des stages</h2></div>
+        <div class="card-body chart-box"><app-chart [config]="statutsStages()"></app-chart></div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="award"></app-icon> Répartition des notes</h2><a routerLink="/evaluations">Détail <app-icon name="arrow-right"></app-icon></a></div>
+        <div class="card-body chart-box" *ngIf="st.evaluations.total; else aucuneEval"><app-chart [config]="distributionNotes()"></app-chart></div>
+        <ng-template #aucuneEval><app-empty-state icon="award" titre="Aucune évaluation" texte="Les notes apparaîtront dès la première évaluation." [compact]="true"></app-empty-state></ng-template>
+      </section>
+    </div>
+  </ng-container>
+
+  <div class="grid-main-side">
+    <div class="stack">
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header"><h2><app-icon name="layers"></app-icon> Stagiaires par filière</h2></div>
+          <div class="card-body donut-wrap" *ngIf="total() > 0; else videStagiaires">
+            <div class="donut">
+              <app-chart [config]="donutFilieres()"></app-chart>
+              <div class="donut-center"><b>{{ total() }}</b><span>stagiaires</span></div>
+            </div>
+            <ul class="legend">
+              <li *ngFor="let l of legende()"><i [style.background]="l.couleur"></i><span>{{ l.nom }}</span><b>{{ l.n }}</b></li>
+            </ul>
+          </div>
+          <ng-template #videStagiaires><app-empty-state icon="chart-pie" titre="Aucun stagiaire" texte="Les inscriptions validées apparaîtront ici." [compact]="true"></app-empty-state></ng-template>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2><app-icon name="target"></app-icon> Sujets et besoins par filière</h2></div>
+          <div class="card-body"><div class="chart-box small-chart"><app-chart [config]="offreDemande()"></app-chart></div></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="graduation-cap"></app-icon> Dernières inscriptions</h2><a routerLink="/stagiaires">Voir tous les stagiaires <app-icon name="arrow-right"></app-icon></a></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Stagiaire</th><th>Filière</th><th>Sujet</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let s of recents()">
+                <td>
+                  <a class="cell-user" [routerLink]="s.statut === 'accepte' ? ['/stagiaires', s.id, 'encadreurs'] : ['/inscriptions']">
+                    <span class="avatar">{{ initiales(s) }}</span>
+                    <div><b>{{ s.prenom }} {{ s.nom }}</b></div>
+                  </a>
+                </td>
+                <td>{{ data.getFiliereNom(s.filiereId) }}</td>
+                <td><span class="cell-clip sujet-clip" *ngIf="sujetDe(s.id) as t; else aucun" [title]="t">{{ t }}</span></td>
+                <td><span class="badge" [ngClass]="'statut-' + s.statut">{{ libelleStatut(s.statut) }}</span></td>
+              </tr>
+              <tr *ngIf="recents().length === 0"><td colspan="4" class="empty-state"><app-icon name="inbox"></app-icon>Aucun stagiaire pour le moment.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card" *ngIf="stats() as st">
+        <div class="card-header"><h2><app-icon name="activity"></app-icon> Activité récente</h2><a routerLink="/journal">Journal <app-icon name="arrow-right"></app-icon></a></div>
+        <div class="card-body"><app-activites [activites]="st.activitesRecentes"></app-activites></div>
+      </section>
+      <section class="card" *ngIf="chargementStats()">
+        <div class="card-header"><h2><app-icon name="activity"></app-icon> Activité récente</h2></div>
+        <div class="card-body"><app-skeleton variant="list" [count]="4"></app-skeleton></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2><app-icon name="list-checks"></app-icon> À compléter</h2><span class="count">{{ aCompleter().length }}</span></div>
+        <ul class="todo" *ngIf="aCompleter().length; else toutEstOk">
+          <li *ngFor="let x of aCompleter().slice(0, 6)">
+            <a [routerLink]="['/stagiaires', x.s.id, 'encadreurs']">
+              <b>{{ x.s.prenom }} {{ x.s.nom }}</b>
+              <span>
+                <ng-container *ngIf="x.sansSujet">Sujet manquant</ng-container>
+                <ng-container *ngIf="x.sansSujet && x.sansEncadreur"> · </ng-container>
+                <ng-container *ngIf="x.sansEncadreur">Encadreur manquant</ng-container>
+              </span>
+            </a>
+            <app-icon name="chevron-right"></app-icon>
+          </li>
+        </ul>
+        <ng-template #toutEstOk>
+          <app-empty-state icon="circle-check-big" titre="Tout est en ordre" texte="Chaque stagiaire a un sujet et un encadreur." [compact]="true"></app-empty-state>
+        </ng-template>
+      </section>
+
+      <section class="card ai-card">
+        <div class="card-header"><h2><app-icon name="sparkles"></app-icon> Analyses IA récentes</h2><a routerLink="/assistant-ia">Tout voir <app-icon name="arrow-right"></app-icon></a></div>
+        <p class="alert alert-warn ia-warn" *ngIf="ia() && !ia()!.configuration.serviceDisponible">
+          <app-icon name="plug"></app-icon><span>Analyse par Gemini non configurée : renseignez <code>GEMINI_API_KEY</code> dans <code>backend/.env</code>.</span>
+        </p>
+        <ul class="todo" *ngIf="dernieresAnalyses().length; else iaVide">
+          <li *ngFor="let a of dernieresAnalyses()">
+            <a [routerLink]="['/assistant-ia']" [queryParams]="{ stagiaire: a.stagiaireId }">
+              <b>{{ a.prenom }} {{ a.nom }}</b>
+              <span>{{ a.meilleurSujetTitre || a.domainePrincipal || 'Profil analysé' }}</span>
+            </a>
+            <span *ngIf="a.meilleurScore !== null" class="score-pill" [ngClass]="'s-' + niveauScore(a.meilleurScore)">{{ a.meilleurScore }}%</span>
+          </li>
+        </ul>
+        <ng-template #iaVide>
+          <app-empty-state icon="sparkles" titre="Aucune analyse" texte="Lancez une analyse de CV pour obtenir des recommandations de sujets." [compact]="true">
+            <a class="btn-ai btn-sm" routerLink="/assistant-ia"><app-icon name="sparkles"></app-icon> Ouvrir l'assistant IA</a>
+          </app-empty-state>
+        </ng-template>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<ng-template #aucun><span class="muted">—</span></ng-template>
